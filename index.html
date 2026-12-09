@@ -127,6 +127,19 @@
   .modal-tags span { font-size: 0.8rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
   .modal-body p { margin: 0 0 12px; line-height: 1.55; white-space: pre-wrap; }
   .modal-body p a { word-break: break-all; }
+  .bl-head { font-weight: 600; margin: 4px 0 6px; color: var(--muted); }
+  .bl { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+  .bl li { counter-increment: n; padding: 6px 0; border-bottom: 1px solid var(--border); line-height: 1.4; }
+  .bl li::before { content: counter(n); display: inline-block; width: 28px; color: var(--accent); font-size: 0.8rem; }
+  .lbox { background: var(--card, #2b2a30); border: 1px solid var(--border); border-radius: 14px; margin: 0 0 10px; overflow: hidden; }
+  .lbox-h { padding: 10px 14px 0; font-size: 0.8rem; color: var(--muted); letter-spacing: .04em; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lbox-pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: rgba(140,120,255,.18); color: var(--accent); letter-spacing: 0; }
+  .lbox-pill.zh { background: rgba(255,120,120,.18); color: #ff9d9d; }
+  .lbox-c { padding: 6px 14px 12px; font: 0.85rem/1.45 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+  .lbox-c a { color: var(--accent); }
+  .lbox-f { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 14px; background: rgba(255,255,255,.05); font-size: 0.8rem; color: var(--muted); }
+  .lbox-f button { background: none; border: 0; color: inherit; font: inherit; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+  .lbox-f button:hover { background: rgba(255,255,255,.1); }
   .modal-links { margin: 0; padding-left: 18px; }
   .modal-links a { color: var(--accent); }
   #close {
@@ -928,7 +941,50 @@ function openModal(item) {
   document.getElementById("m-title").textContent = item.title;
   const mText = document.getElementById("m-text");
   mText.textContent = "";
-  item.text.split(/(https?:\/\/\S+)/).forEach(part => {
+  const oldBoxes = document.getElementById("m-lboxes");
+  if (oldBoxes) oldBoxes.remove();
+  const boxes = document.createElement("div");
+  boxes.id = "m-lboxes";
+  let bodyText = item.text;
+  const BOX = { download: ["download", "Mega", "English", ""], source: ["source", "Baidu", "中文 Chinese", "zh"] };
+  bodyText = bodyText.replace(/^(download|source): (https?:\/\/\S+)\n?/gm, (m, kind, url) => {
+    const [label, site, lang, cls] = BOX[kind];
+    const box = document.createElement("div"); box.className = "lbox";
+    const h = document.createElement("div"); h.className = "lbox-h";
+    const l1 = document.createElement("span"); l1.textContent = label;
+    const pill = document.createElement("span"); pill.className = "lbox-pill " + cls; pill.textContent = lang;
+    h.append(l1, pill);
+    const c = document.createElement("div"); c.className = "lbox-c";
+    const a = document.createElement("a"); a.href = url; a.textContent = url; a.target = "_blank"; a.rel = "noopener";
+    c.appendChild(a);
+    const f = document.createElement("div"); f.className = "lbox-f";
+    const sp = document.createElement("span"); sp.textContent = site;
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = "⧉ Copy";
+    btn.onclick = () => {
+      const done = () => { btn.textContent = "✓ Copied"; setTimeout(() => btn.textContent = "⧉ Copy", 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => {});
+      else { const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) {} t.remove(); }
+    };
+    f.append(sp, btn);
+    box.append(h, c, f);
+    boxes.appendChild(box);
+    return "";
+  });
+  mText.parentNode.insertBefore(boxes, mText);
+  const oldList = document.getElementById("m-blist");
+  if (oldList) oldList.remove();
+  const bm = bodyText.match(/Brushes \((\d+)\):\n([\s\S]*)$/);
+  if (bm) {
+    bodyText = bodyText.slice(0, bm.index).trim();
+    const wrap = document.createElement("div"); wrap.id = "m-blist";
+    const hd = document.createElement("div"); hd.className = "bl-head"; hd.textContent = "Brushes (" + bm[1] + ")";
+    const ol = document.createElement("ol"); ol.className = "bl";
+    bm[2].split("\n").filter(x => x.trim()).forEach(n => { const li = document.createElement("li"); li.textContent = n; ol.appendChild(li); });
+    wrap.append(hd, ol);
+    mText.parentNode.insertBefore(wrap, mText.nextSibling);
+  }
+  mText.style.display = bodyText.trim() ? "" : "none";
+  bodyText.split(/(https?:\/\/\S+)/).forEach(part => {
     if (/^https?:\/\//.test(part)) {
       const a = document.createElement("a");
       a.href = part; a.textContent = part; a.target = "_blank"; a.rel = "noopener";
