@@ -239,9 +239,7 @@
     <textarea id="rq-notes"></textarea>
     <label class="req-chk"><input type="checkbox" id="rq-free"> <span>I confirm this brush is free and does not require payment.</span></label>
     <button type="button" class="req-send" id="rq-send" disabled>Send request on Telegram</button>
-    <textarea id="rq-out" readonly style="display:none;margin-top:12px"></textarea>
-    <div class="req-hint" id="rq-status" style="display:none"></div>
-    <div class="req-hint">Copies your request and opens the Telegram chat. Paste it there and press send.</div>
+    <div class="req-hint">Opens Telegram with your request filled in. Just press send.</div>
   </div>
 </div>
 
@@ -1125,12 +1123,7 @@ render();
     if (!ok()) return;
     const msg = ["Brush request (free)", "Name: " + g("rq-name").value.trim(), "Link: " + g("rq-link").value.trim(),
       "Language: " + g("rq-lang").value, "Brushes:\n" + (g("rq-brushes").value.trim() || "-"), "Notes: " + (g("rq-notes").value.trim() || "-")].join("\n");
-    const out = g("rq-out"); out.value = msg; out.style.display = "block";
-    const st = g("rq-status"); st.style.display = "block";
-    const done = okc => { st.textContent = okc ? "Request copied. Paste it into the Telegram chat and press send." : "Copy the text above, then paste it into the Telegram chat and press send."; };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(() => done(true), () => { out.select(); done(false); });
-    else { out.select(); let c = false; try { c = document.execCommand("copy"); } catch (e) {} done(c); }
-    window.open("https://t.me/ArtPlanetPro/1", "_blank", "noopener");
+    window.open("https://t.me/ArtPlanetPro/1?text=" + encodeURIComponent(msg), "_blank", "noopener");
   };
 })();
 </script>
