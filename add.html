@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Entry builder</title>
+<style>
+body{background:#121216;color:#eee;font:16px/1.5 system-ui;margin:0;padding:18px;max-width:640px;margin:auto}
+label{display:block;font-size:.85rem;color:#9a9aa8;margin:12px 0 4px}
+input,textarea,select{width:100%;box-sizing:border-box;background:#1c1b1f;color:#eee;border:1px solid #2c2c34;border-radius:8px;padding:9px 10px;font:inherit}
+textarea{min-height:90px}button{margin-top:14px;padding:10px 16px;border-radius:10px;border:0;background:#8b7bff;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+pre{background:#1c1b1f;border:1px solid #2c2c34;border-radius:10px;padding:12px;white-space:pre-wrap;word-break:break-all;font-size:.85rem}
+.m{color:#9a9aa8;font-size:.85rem}
+</style></head><body>
+<h2>Entry builder</h2>
+<p class="m">Fill in the fields (or paste from a Telegram request), then copy the result into the <code>images</code> list in index.html. Don't forget to upload the image.</p>
+<label>Image file name (uploaded next to index.html)</label><input id="img" placeholder="Watercolor Set.JPG">
+<label>Title</label><input id="title" placeholder="Watercolor Set">
+<label>Type</label><select id="type"><option value="brush">brush</option><option value="gradient map">gradient map</option></select>
+<label>Extra tag (optional, e.g. creator's brushes)</label><input id="extra">
+<label>download link (Mega, English)</label><input id="dl" placeholder="https://mega.nz/...">
+<label>source link (Baidu, Chinese)</label><input id="src" placeholder="https://pan.baidu.com/...">
+<label>Brush names (one per line, leave empty for none)</label><textarea id="names"></textarea>
+<button id="go">Build entry</button> <button id="cp" style="background:#2b2a30">Copy</button>
+<pre id="out"></pre>
+<script>
+const $=id=>document.getElementById(id);
+function build(){
+  const tags=[$("type").value]; if($("extra").value.trim()) tags.push($("extra").value.trim());
+  const lines=[]; if($("dl").value.trim()) lines.push("download: "+$("dl").value.trim());
+  if($("src").value.trim()) lines.push("source: "+$("src").value.trim());
+  const names=$("names").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  let text=lines.join("\n"); if(names.length) text+="\n\nBrushes ("+names.length+"):\n"+names.join("\n");
+  const o={img:$("img").value.trim(),title:$("title").value.trim(),tags,text,links:[]};
+  return "  "+JSON.stringify(o,null,2).replace(/\n/g,"\n  ")+",";
+}
+$("go").onclick=()=>{$("out").textContent=build()};
+$("cp").onclick=()=>{$("out").textContent=build();navigator.clipboard&&navigator.clipboard.writeText($("out").textContent)};
+</script></body></html>
