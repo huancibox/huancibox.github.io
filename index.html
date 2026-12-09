@@ -411,6 +411,8 @@
     <input type="url" id="rq-link" placeholder="https://">
     <label for="rq-brushes">Brush names inside (one per line)</label>
     <textarea id="rq-brushes"></textarea>
+    <label for="rq-type">Type</label>
+    <select id="rq-type"><option>brush</option><option>gradient map</option><option>willow pen</option></select>
     <label for="rq-lang">Language</label>
     <select id="rq-lang"><option>English</option><option>Chinese</option><option>Other</option></select>
     <label for="rq-notes">Notes</label>
@@ -1294,6 +1296,7 @@ function sendRequest() {
   const message = [
     "Brush request (free)",
     "Name: " + $("rq-name").value.trim(),
+    "Type: " + $("rq-type").value,
     "Link: " + $("rq-link").value.trim(),
     "Language: " + $("rq-lang").value,
     "Brushes:\n" + ($("rq-brushes").value.trim() || "-"),

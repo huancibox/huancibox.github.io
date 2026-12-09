@@ -78,7 +78,7 @@
 </head>
 <body>
 
-<h2>Entry Builder</h2>
+<h2>Entry builder</h2>
 <p class="hint">Fill in the fields, build the entry, then copy it and send it on Telegram with your request. The site owner pastes it into the gallery.</p>
 <div class="note">Free brushes only. Paid brushes, or brushes that require payment to get, will not be added.</div>
 
@@ -89,9 +89,9 @@
 <input id="img" placeholder="Watercolor Set.JPG">
 
 <label for="type">Type</label>
-<select id="type"><option>brush</option><option>gradient map</option></select><option>willow pen</option></select>
+<select id="type"><option>brush</option><option>gradient map</option><option>willow pen</option></select>
 
-<label for="extra">Extra tags (optional, separated by commas)</label>
+<label for="extra">Extra tags (optional, separated by commas, e.g. a creator's brushes)</label>
 <input id="extra">
 
 <label for="dl">download link</label>
@@ -134,7 +134,9 @@ function buildEntry() {
   const title = cleanTitle();
   const img = $("img").value.trim() || (title ? title + ".JPG" : "");
   const extra = $("extra").value.split(",").map(t => t.trim()).filter(Boolean);
-  const tags = [$("type").value, ...extra];
+  // a willow pen set is also a brush set, so it gets both tags
+  const type = $("type").value;
+  const tags = [...new Set([...(type === "willow pen" ? ["brush", type] : [type]), ...extra])];
 
   const lines = [];
   if ($("dl").value.trim()) lines.push("download" + languageTag("download", $("dl-lang"), $("dl-other")) + ": " + $("dl").value.trim());
