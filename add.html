@@ -1,51 +1,205 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Entry builder</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Entry builder</title>
+<link rel="icon" type="image/png" href="box.png">
 <style>
-body{background:#121216;color:#eee;font:16px/1.5 system-ui;margin:0;padding:18px;max-width:640px;margin:auto}
-label{display:block;font-size:.85rem;color:#9a9aa8;margin:12px 0 4px}
-input,textarea,select{width:100%;box-sizing:border-box;background:#1c1b1f;color:#eee;border:1px solid #2c2c34;border-radius:8px;padding:9px 10px;font:inherit}
-textarea{min-height:90px}button{margin-top:14px;padding:10px 16px;border-radius:10px;border:0;background:#8b7bff;color:#fff;font:inherit;font-weight:600;cursor:pointer}
-pre{background:#1c1b1f;border:1px solid #2c2c34;border-radius:10px;padding:12px;white-space:pre-wrap;word-break:break-all;font-size:.85rem}
-.m{color:#9a9aa8;font-size:.85rem}
-.note{background:rgba(255,190,90,.1);border:1px solid rgba(255,190,90,.3);color:#f0c98a;border-radius:10px;padding:8px 10px;font-size:.85rem;line-height:1.4;margin:10px 0}
-.chk{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;color:#9a9aa8;margin-top:14px}.chk input{width:auto;margin-top:4px}
-button:disabled{opacity:.45;cursor:not-allowed}
-</style></head><body>
+  :root {
+    --bg: #121216;
+    --panel: #1c1b1f;
+    --card: #2b2a30;
+    --text: #eee;
+    --muted: #9a9aa8;
+    --accent: #8b7bff;
+    --border: #2c2c34;
+    --warn: #f0c98a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    max-width: 640px;
+    margin: auto;
+    padding: 18px;
+    color: var(--text);
+    font: 16px/1.5 system-ui, sans-serif;
+    background: var(--bg);
+  }
+  label { display: block; margin: 12px 0 4px; font-size: 0.85rem; color: var(--muted); }
+  input, textarea, select {
+    width: 100%;
+    padding: 9px 10px;
+    color: var(--text);
+    font: inherit;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  textarea { min-height: 90px; }
+  .other { display: none; margin-top: 6px; }
+  .other.show { display: block; }
+  .hint { font-size: 0.85rem; color: var(--muted); }
+  .note {
+    margin: 10px 0;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--warn);
+    background: rgba(255, 190, 90, 0.1);
+    border: 1px solid rgba(255, 190, 90, 0.3);
+    border-radius: 10px;
+  }
+  label.confirm { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; }
+  label.confirm input { width: auto; margin-top: 4px; }
+  button {
+    margin-top: 14px;
+    padding: 10px 16px;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    background: var(--accent);
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  button.secondary { background: var(--card); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  pre {
+    padding: 12px;
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+
 <h2>Entry builder</h2>
-<p class="m">Fill in the fields, build the entry, then copy it and send it on Telegram with your request. The site owner pastes it into the gallery.</p>
+<p class="hint">Fill in the fields, build the entry, then copy it and send it on Telegram with your request. The site owner pastes it into the gallery.</p>
 <div class="note">Free brushes only. Paid brushes, or brushes that require payment to get, will not be added.</div>
-<label>Title (brush pack name; a pasted .bru or .hsjgmap ending is removed)</label><input id="title" placeholder="Watercolor Set">
-<label>Image file name (automatic: title + .JPG; only type here to override)</label><input id="img" placeholder="Watercolor Set.JPG">
-<label>Type</label><select id="type"><option value="brush">brush</option><option value="gradient map">gradient map</option></select>
-<label>Extra tag (optional, e.g. creator's brushes)</label><input id="extra">
-<label>download link</label><input id="dl" placeholder="https://mega.nz/...">
-<label>download language</label><select id="dll"><option>English</option><option>Chinese</option><option>Other</option></select><input id="dlo" placeholder="Other language name" style="display:none;margin-top:6px">
-<label>source link</label><input id="src" placeholder="https://pan.baidu.com/...">
-<label>source language</label><select id="srl"><option>Chinese</option><option>English</option><option>Other</option></select><input id="sro" placeholder="Other language name" style="display:none;margin-top:6px">
-<label>Brush names (one per line, leave empty for none)</label><textarea id="names"></textarea>
-<label class="chk"><input type="checkbox" id="free"> <span>I confirm this brush is free and does not require payment.</span></label>
-<button id="go" disabled>Build entry</button> <button id="cp" style="background:#2b2a30" disabled>Copy</button> <button id="tg" style="background:#2b2a30" disabled>Copy, then send on Telegram</button>
+
+<label for="title">Title (brush pack name; a pasted .bru or .hsjgmap ending is removed)</label>
+<input id="title" placeholder="Watercolor Set">
+
+<label for="img">Image file name (automatic: title + .JPG; only type here to override)</label>
+<input id="img" placeholder="Watercolor Set.JPG">
+
+<label for="type">Type</label>
+<select id="type"><option>brush</option><option>gradient map</option></select>
+
+<label for="extra">Extra tags (optional, separated by commas, e.g. willow pen)</label>
+<input id="extra">
+
+<label for="dl">download link</label>
+<input id="dl" placeholder="https://mega.nz/...">
+<label for="dl-lang">download language</label>
+<select id="dl-lang"><option>English</option><option>Chinese</option><option>Other</option></select>
+<input id="dl-other" class="other" placeholder="Other language name">
+
+<label for="src">source link</label>
+<input id="src" placeholder="https://pan.baidu.com/...">
+<label for="src-lang">source language</label>
+<select id="src-lang"><option>Chinese</option><option>English</option><option>Other</option></select>
+<input id="src-other" class="other" placeholder="Other language name">
+
+<label for="names">Brush names (one per line, leave empty for none)</label>
+<textarea id="names"></textarea>
+
+<label class="confirm"><input type="checkbox" id="free"> <span>I confirm this brush is free and does not require payment.</span></label>
+
+<button id="build" disabled>Build entry</button>
+<button id="copy" class="secondary" disabled>Copy</button>
+<button id="send" class="secondary" disabled>Copy, then send on Telegram</button>
 <pre id="out"></pre>
+
 <script>
-const $=id=>document.getElementById(id);
-function build(){
-  const tags=[$("type").value]; if($("extra").value.trim()) tags.push($("extra").value.trim());
-  const tagLang=(sel,oth,def)=>{const v=sel.value==="Other"?(oth.value.trim()||"Other"):sel.value;return v===def?"":" ["+v+"]"};
-  const lines=[]; if($("dl").value.trim()) lines.push("download"+tagLang($("dll"),$("dlo"),"English")+": "+$("dl").value.trim());
-  if($("src").value.trim()) lines.push("source"+tagLang($("srl"),$("sro"),"Chinese")+": "+$("src").value.trim());
-  const names=$("names").value.split("\n").map(x=>x.trim()).filter(Boolean);
-  let text=lines.join("\n"); if(names.length) text+="\n\nBrushes ("+names.length+"):\n"+names.join("\n");
-  const title=$("title").value.trim().replace(/\.(bru|hsjgmap)$/i,"");
-  const img=$("img").value.trim()||(title?title+".JPG":"");
-  const o={img,title,tags,text,links:[]};
-  return "  "+JSON.stringify(o,null,2).replace(/\n/g,"\n  ")+",";
+const $ = id => document.getElementById(id);
+const EXTENSION = /\.(bru|hsjgmap)$/i;
+const DEFAULT_LANG = { download: "English", source: "Chinese" };
+
+const cleanTitle = () => $("title").value.trim().replace(EXTENSION, "");
+const isLink = value => /^https?:\/\//i.test(value.trim());
+
+// " [Language]" only when it differs from that link's default language
+function languageTag(kind, select, other) {
+  const language = select.value === "Other" ? (other.value.trim() || "Other") : select.value;
+  return language === DEFAULT_LANG[kind] ? "" : " [" + language + "]";
 }
-$("title").oninput=()=>{const t=$("title").value.trim().replace(/\.(bru|hsjgmap)$/i,"");$("img").placeholder=t?t+".JPG":"Watercolor Set.JPG"};
-[["dll","dlo"],["srl","sro"]].forEach(([s,o])=>$(s).onchange=()=>{$(o).style.display=$(s).value==="Other"?"block":"none"});
-const ready=()=>{const ok=$("free").checked&&$("title").value.trim()&&/^https?:\/\//i.test($("dl").value.trim()||$("src").value.trim());["go","cp","tg"].forEach(i=>$(i).disabled=!ok)};
-["free","title","dl","src"].forEach(i=>$(i).addEventListener("input",ready));
-$("tg").onclick=()=>{const t=build();$("out").textContent=t;if(navigator.clipboard)navigator.clipboard.writeText(t);window.open("https://t.me/ArtPlanetPro/1","_blank","noopener")};
-$("go").onclick=()=>{$("out").textContent=build()};
-$("cp").onclick=()=>{$("out").textContent=build();navigator.clipboard&&navigator.clipboard.writeText($("out").textContent)};
-</script></body></html>
+
+function buildEntry() {
+  const title = cleanTitle();
+  const img = $("img").value.trim() || (title ? title + ".JPG" : "");
+  const extra = $("extra").value.split(",").map(t => t.trim()).filter(Boolean);
+  const tags = [$("type").value, ...extra];
+
+  const lines = [];
+  if ($("dl").value.trim()) lines.push("download" + languageTag("download", $("dl-lang"), $("dl-other")) + ": " + $("dl").value.trim());
+  if ($("src").value.trim()) lines.push("source" + languageTag("source", $("src-lang"), $("src-other")) + ": " + $("src").value.trim());
+  let text = lines.join("\n");
+  const names = $("names").value.split("\n").map(n => n.trim()).filter(Boolean);
+  if (names.length) text += "\n\nBrushes (" + names.length + "):\n" + names.join("\n");
+
+  return [
+    "  {",
+    '    "img": ' + JSON.stringify(img) + ",",
+    '    "title": ' + JSON.stringify(title) + ",",
+    '    "tags": [' + tags.map(t => JSON.stringify(t)).join(", ") + "],",
+    '    "text": ' + JSON.stringify(text),
+    "  },"
+  ].join("\n");
+}
+
+// Copies text to the clipboard. Resolves to true when it worked.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) { /* fall back below */ }
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.style.cssText = "position:fixed;opacity:0";
+  document.body.appendChild(box);
+  box.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { /* ignore */ }
+  box.remove();
+  return ok;
+}
+
+function updateButtons() {
+  const ready = $("free").checked && cleanTitle() && (isLink($("dl").value) || isLink($("src").value));
+  ["build", "copy", "send"].forEach(id => { $(id).disabled = !ready; });
+}
+
+function show() {
+  $("out").textContent = buildEntry();
+  return $("out").textContent;
+}
+
+$("title").addEventListener("input", () => {
+  $("img").placeholder = (cleanTitle() || "Watercolor Set") + ".JPG";
+});
+[["dl-lang", "dl-other"], ["src-lang", "src-other"]].forEach(([select, other]) => {
+  $(select).addEventListener("change", () => $(other).classList.toggle("show", $(select).value === "Other"));
+});
+["free", "title", "dl", "src"].forEach(id => $(id).addEventListener("input", updateButtons));
+
+$("build").addEventListener("click", show);
+$("copy").addEventListener("click", async () => {
+  const label = $("copy").textContent;
+  const ok = await copyText(show());
+  $("copy").textContent = ok ? "Copied" : "Select the text and copy it";
+  setTimeout(() => { $("copy").textContent = label; }, 1500);
+});
+$("send").addEventListener("click", () => {
+  const entry = show();
+  copyText(entry);
+  window.open("https://t.me/ArtPlanetPro/1", "_blank", "noopener");
+});
+</script>
+</body>
+</html>
