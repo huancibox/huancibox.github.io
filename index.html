@@ -319,6 +319,7 @@
     border-radius: 8px;
   }
   .req-box textarea { min-height: 70px; resize: vertical; }
+  #rq-type-other, #rq-lang-other { margin-top: 6px; }
   .req-x {
     position: absolute;
     top: 8px;
@@ -412,9 +413,11 @@
     <label for="rq-brushes">Brush names inside (one per line)</label>
     <textarea id="rq-brushes"></textarea>
     <label for="rq-type">Type</label>
-    <select id="rq-type"><option>brush</option><option>gradient map</option><option>willow pen</option></select>
+    <select id="rq-type"><option>brush</option><option>gradient map</option><option>willow pen</option><option>Other</option></select>
+    <input type="text" id="rq-type-other" placeholder="Type name" hidden>
     <label for="rq-lang">Language</label>
     <select id="rq-lang"><option>English</option><option>Chinese</option><option>Other</option></select>
+    <input type="text" id="rq-lang-other" placeholder="Language name" hidden>
     <label for="rq-notes">Notes</label>
     <textarea id="rq-notes"></textarea>
     <label class="req-chk"><input type="checkbox" id="rq-free"> <span>I confirm this brush is free and does not require payment.</span></label>
@@ -945,12 +948,6 @@ const images = [
     "text": "download: https://mega.nz/file/NU8FnCQI#uIIKimKaDKuQUHir7_ERD_KvyOCFVAwt7D7FNP2Ib5M\n\nBrushes (7):\nThin Oil (Modified)\nThin Oil\nHeavy Color (Modified)\nHeavy Color (Modified) Light Tint\nFaux High-Oil 1\nFaux High-Oil 1 (Low Flow)\nFaux High-Oil 1 (Color-Mixing)"
   },
   {
-    "img": "Shape-Breaking Brush.JPG",
-    "title": "Shape-Breaking Brush",
-    "tags": ["brush"],
-    "text": "download: https://mega.nz/file/4BcyxahJ#3U1Bb8Uau2Rfq4fNB5ClEsoMRTeXEip0d5BtCW9RMvc\n\nBrushes (16):\nShape-Breaking Brush 1\nShape-Breaking Brush 2\nShape-Breaking Brush 3\nShape-Breaking Brush 4\nShape-Breaking Brush 5\nShape-Breaking Brush 6\nShape-Breaking Brush 7\nShape-Breaking Brush 8\nShape-Breaking Brush 9\nShape-Breaking Brush 10\nShape-Breaking Brush 11\nShape-Breaking Brush 12\nShape-Breaking Brush 13\nShape-Breaking Brush 14\nShape-Breaking Brush 15\nShape-Breaking Brush 16"
-  },  
-  {
     "img": "COLOR.JPG",
     "title": "COLOR",
     "tags": ["willow pen"],
@@ -1302,9 +1299,9 @@ function sendRequest() {
   const message = [
     "Brush request (free)",
     "Name: " + $("rq-name").value.trim(),
-    "Type: " + $("rq-type").value,
+    "Type: " + ($("rq-type").value === "Other" ? ($("rq-type-other").value.trim() || "Other") : $("rq-type").value),
     "Link: " + $("rq-link").value.trim(),
-    "Language: " + $("rq-lang").value,
+    "Language: " + ($("rq-lang").value === "Other" ? ($("rq-lang-other").value.trim() || "Other") : $("rq-lang").value),
     "Brushes:\n" + ($("rq-brushes").value.trim() || "-"),
     "Notes: " + ($("rq-notes").value.trim() || "-")
   ].join("\n");
@@ -1327,6 +1324,9 @@ function sendRequest() {
 
 ["rq-name", "rq-link", "rq-free"].forEach(id => {
   $(id).addEventListener("input", () => { $("rq-send").disabled = !requestIsReady(); });
+});
+[["rq-type", "rq-type-other"], ["rq-lang", "rq-lang-other"]].forEach(([select, other]) => {
+  $(select).addEventListener("change", () => { $(other).hidden = $(select).value !== "Other"; });
 });
 $("req-open").addEventListener("click", openRequest);
 $("req-open2").addEventListener("click", openRequest);

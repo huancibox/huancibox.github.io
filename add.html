@@ -89,7 +89,8 @@
 <input id="img" placeholder="Watercolor Set.JPG">
 
 <label for="type">Type</label>
-<select id="type"><option>brush</option><option>gradient map</option><option>willow pen</option></select>
+<select id="type"><option>brush</option><option>gradient map</option><option>willow pen</option><option>Other</option></select>
+<input id="type-other" class="other" placeholder="Type name (becomes the tag)">
 
 <label for="extra">Extra tags (optional, separated by commas, e.g. a creator's brushes)</label>
 <input id="extra">
@@ -134,9 +135,8 @@ function buildEntry() {
   const title = cleanTitle();
   const img = $("img").value.trim() || (title ? title + ".JPG" : "");
   const extra = $("extra").value.split(",").map(t => t.trim()).filter(Boolean);
-  // a willow pen set is also a brush set, so it gets both tags
-  const type = $("type").value;
-  const tags = [...new Set([...(type === "willow pen" ? ["brush", type] : [type]), ...extra])];
+  const type = $("type").value === "Other" ? $("type-other").value.trim() : $("type").value;
+  const tags = [...new Set([type, ...extra].filter(Boolean))];
 
   const lines = [];
   if ($("dl").value.trim()) lines.push("download" + languageTag("download", $("dl-lang"), $("dl-other")) + ": " + $("dl").value.trim());
@@ -185,7 +185,7 @@ function show() {
 $("title").addEventListener("input", () => {
   $("img").placeholder = (cleanTitle() || "Watercolor Set") + ".JPG";
 });
-[["dl-lang", "dl-other"], ["src-lang", "src-other"]].forEach(([select, other]) => {
+[["type", "type-other"], ["dl-lang", "dl-other"], ["src-lang", "src-other"]].forEach(([select, other]) => {
   $(select).addEventListener("change", () => $(other).classList.toggle("show", $(select).value === "Other"));
 });
 ["free", "title", "dl", "src"].forEach(id => $(id).addEventListener("input", updateButtons));
