@@ -17,6 +17,7 @@
     --border: #2c2c34;
     --warn: #f0c98a;
   }
+  :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
     max-width: 640px;
@@ -95,6 +96,9 @@
 <label for="extra">Extra tags (optional, separated by commas, e.g. a creator's brushes)</label>
 <input id="extra">
 
+<label for="added">Date added (today by default)</label>
+<input id="added" type="date">
+
 <label for="dl">download link</label>
 <input id="dl" placeholder="https://mega.nz/...">
 <label for="dl-lang">download language</label>
@@ -121,6 +125,12 @@
 const $ = id => document.getElementById(id);
 const EXTENSION = /\.(bru|hsjgmap)$/i;
 const DEFAULT_LANG = { download: "English", source: "Chinese" };
+
+const today = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+$("added").value = today();
 
 const cleanTitle = () => $("title").value.trim().replace(EXTENSION, "");
 const isLink = value => /^https?:\/\//i.test(value.trim());
@@ -150,6 +160,7 @@ function buildEntry() {
     '    "img": ' + JSON.stringify(img) + ",",
     '    "title": ' + JSON.stringify(title) + ",",
     '    "tags": [' + tags.map(t => JSON.stringify(t)).join(", ") + "],",
+    ...($("added").value ? ['    "added": ' + JSON.stringify($("added").value) + ","] : []),
     '    "text": ' + JSON.stringify(text),
     "  },"
   ].join("\n");

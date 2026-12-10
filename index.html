@@ -17,6 +17,7 @@
     --warn: #f0c98a;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     background: var(--bg);
@@ -33,6 +34,15 @@
     background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
+  .dates {
+    margin-bottom: 8px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--muted);
+  }
   #search {
     display: block;
     width: 100%;
@@ -46,7 +56,7 @@
   }
   #search:focus { border-color: var(--accent); }
 
-  .tagrow { display: flex; align-items: center; gap: 8px; }
+  .tagrow { position: relative; display: flex; align-items: center; gap: 8px; }
   #tags {
     flex: 1;
     min-width: 0;
@@ -97,6 +107,8 @@
     padding-left: 8px;
     border-left: 1px solid var(--border);
   }
+  .actions.left { padding: 0 8px 0 0; border-left: 0; border-right: 1px solid var(--border); }
+  .actions button.on { color: var(--accent); }
   .actions a, .actions button {
     display: grid;
     place-items: center;
@@ -110,6 +122,56 @@
     cursor: pointer;
   }
   .actions a:hover, .actions button:hover { color: var(--text); background: var(--panel); }
+
+  /* Sort menu */
+  .sort-menu {
+    position: absolute;
+    left: 0;
+    top: calc(100% - 2px);
+    z-index: 20;
+    min-width: 170px;
+    padding: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .sort-menu button {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 10px;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .sort-menu button:hover { background: rgba(255, 255, 255, 0.08); }
+  .sort-menu button[aria-checked="true"] { background: rgba(139, 123, 255, 0.18); }
+  .sort-menu button[aria-checked="true"]::after { content: "\2713"; }
+
+  /* A-Z letter row (shown when sorting by name) */
+  #letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; padding: 12px 16px 0; }
+  .letter {
+    min-width: 30px;
+    height: 32px;
+    padding: 0 4px;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .letter:hover:not(:disabled) { background: var(--panel); }
+  .letter:disabled { opacity: 0.3; font-weight: 400; cursor: default; }
+  .letter.active { color: #fff; background: var(--accent); }
 
   /* ---------- Gallery (masonry) ---------- */
   #gallery { column-width: 200px; column-gap: 14px; padding: 16px; }
@@ -174,6 +236,7 @@
   .modal-box img { display: block; width: 100%; height: auto; cursor: zoom-in; }
   .modal-body { padding: 18px 20px 24px; overflow-wrap: anywhere; }
   .modal-body h2 { margin: 0 0 8px; font-size: 1.25rem; }
+  .modal-date { margin: -2px 0 10px; font-size: 0.8rem; color: var(--muted); }
   .modal-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .modal-tags span {
     display: inline-flex;
@@ -397,8 +460,14 @@
 <body>
 
 <div class="search-wrap">
+  <div class="dates" id="dates"></div>
   <input id="search" type="search" placeholder="Search by name, tag or description..." aria-label="Search the gallery" autocomplete="off">
   <div class="tagrow">
+    <div class="actions left">
+      <button type="button" id="sort-btn" title="Sort" aria-label="Sort" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+      </button>
+    </div>
     <div id="tags" aria-label="Filter by tag"></div>
     <div class="actions">
       <button type="button" id="req-open" title="Request a brush" aria-label="Request a brush">
@@ -408,9 +477,15 @@
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg>
       </a>
     </div>
+    <div class="sort-menu" id="sort-menu" role="menu" hidden>
+      <button type="button" role="menuitemradio" data-sort="newest">Newest</button>
+      <button type="button" role="menuitemradio" data-sort="oldest">Oldest</button>
+      <button type="button" role="menuitemradio" data-sort="name">Name (A&ndash;Z)</button>
+    </div>
   </div>
 </div>
 
+<div id="letters" aria-label="Jump to letter" hidden></div>
 <div id="gallery"></div>
 <div id="empty">No images match your search.</div>
 
@@ -453,6 +528,7 @@
     <img id="m-img" alt="">
     <div class="modal-body">
       <h2 id="m-title"></h2>
+      <div class="modal-date" id="m-date"></div>
       <div class="modal-tags" id="m-tags"></div>
       <div id="m-links"></div>
       <p id="m-text"></p>
@@ -468,6 +544,7 @@
    - img:   file name of the image, uploaded in the same folder as this file
    - title: the name shown under the image
    - tags:  list of tags (the tag buttons build themselves from these)
+   - added: the date it was added, as YYYY-MM-DD (used for sorting and the dates at the top)
    - text:  description shown in the popup. Lines that start with
             "download: <link>" or "source: <link>" become link boxes
             (add a language with "source [English]: <link>"), and a
@@ -480,570 +557,665 @@ const images = [
     "img": "Black-and-White Manga 1.0 Trial [5 Brushes].JPG",
     "title": "Black-and-White Manga 1.0 Trial [5 Brushes]",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/pFFmWCJL#k-xDWS57OpoL4BUcyLq7A9kKsQNQeGTM5Dj6jW_dAYU\nsource: https://pan.baidu.com/s/1Y1THu54jEFqG1a3r44eKzQ?pwd=yemu\n\nBrushes (5):\nCloth Grain Texture ⑥\nWave Disc Dots ②\nLine Underlay\nFixative Spray\nSpeed Rings ①"
   },
   {
     "img": "Children's Day Special 2.0 - 20 Brushes.JPG",
     "title": "Children's Day Special 2.0 - 20 Brushes",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/EUNgBAKI#fnUXZj1Tq7Rcn0BuLjUZ_BOgkvbGiNj3sxCSTnBkG0E\nsource: https://pan.baidu.com/s/1tBLelJovZttfoe7zHeRQhQ?pwd=yemu\n\nBrushes (20):\nKuromi\nMy Melody\nPochacco\nSpray Spray Spray\nPuff Puff Puff\nKeroppi\nPompompurin\nCinnamoroll\nKirby Sticker ①\nKirby Sticker ②\nMuscle Mosaic\nYellow Face Eraser\nGoogly Eyes ①\nGoogly Eyes ②\nChirp Chirp Chirp\nBow ① Scatter\nBow ② Scatter\nInk Splatter\nLittle Blown Flowers\nThin Stars"
   },
   {
     "img": "Black-and-White Manga Sparkle 3.0 Brush Set.JPG",
     "title": "Black-and-White Manga Sparkle 3.0 Brush Set",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/NJUTGAgJ#x1ydVtMWb2MpMIVMxdqise_sBQyTMJVTL4MV170tdqw\nsource: https://pan.baidu.com/s/1K6FOhVca7kZGLlhYxNMjwA?pwd=YEMU\n\nBrushes (12):\nSerrated Hollow Flash\nSerrated Sparkle\nSerrated Solid Fill\nSerrated Grain\nSerrated Semi-Transparent\nSerrated Full Wrap\nSerrated Outline\nSerrated Snow Cracker\nRetro Serrated Edge\nRetro Serrated Strip\nSerrated Polka Dots\nSerrated Anesthesia"
   },
   {
     "img": "Non-Member Filter Series 3.0 Brush Set.JPG",
     "title": "Non-Member Filter Series 3.0 Brush Set",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/0dtgUBhI#8as9wjY72Ec-I-hSio4s3DtwnQGSfmidGJ0t-pH_XeY\nsource: https://pan.baidu.com/s/1MpMgNio1ZUgAIf1yk5fujg?pwd=yemu\n\nBrushes (20):\nFine Linen Texture ①\nMedium Linen Texture ②\nCoarse Linen Texture ③\nPixel Focus ①\nPixel Focus ②\nPixel Focus ③\nPixel Focus ④\nScattered Crumb Specks\nWood Plank Fine Grain ①\nWood Plank Fine Grain ②\nDry-Season Skin Feel ①\nDry-Season Skin Feel ②\nPaint Body Feel\nPink-Purple Silver Flow\nHot Flowing Water\nSprinkle Decoration ①\nSprinkle Decoration ②\nMisaligned Foam\nWet Stone Pavement\nFlat Foam"
   },
   {
     "img": "Patina Brushes (20 PCS).JPG",
     "title": "Patina Brushes (20 PCS)",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/xVFFCSgK#kLHGxsfZ5CfApmU65VWtXWbmXSFSctJDMY4-YxOE6Sc\nsource: https://pan.baidu.com/s/1mMj6xZfoeU3oNuaJys4wiQ?pwd=yemu\n\nBrushes (20):\nPatina • Lead Food\nPatina • Bright Chamber\nPatina • Scattered Rows\nPatina • Wispy\nPatina • Light Smudge\nPatina • Block Leak\nPatina • Mixed Dots\nPatina • Favorite\nPatina • Shimmer Color\nPatina • Hard Corner\nPatina • Hard Smear\nPatina • Scatter Grain\nPatina • Small Edge\nPatina • Slacking Off\nPatina • Pixel\nPatina • Hazy\nDouble-Layer Line\nLayered Gauze\nBrilliant Star\nAttendant Star"
   },
   {
     "img": "Patina Brushes (30 PCS).JPG",
     "title": "Patina Brushes (30 PCS)",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/BYd31QIJ#btlwuG4XKlzqZLQimEozpXK9bqIDF159EKFysrh1tcc\nsource: https://pan.baidu.com/s/1NcZDQDa9U6DJ9RkR-m6oiw?pwd=4444\n\nBrushes (30):\nPatina 01\nPatina 02\nPatina 03\nPatina 04\nPatina 05\nPatina 06\nPatina 07\nPatina 08\nPatina 09\nPatina 10\nPatina 11\nPatina 12\nPatina 13\nPatina 14\nPatina 15\nPatina 16\nPatina 17\nPatina 18\nPatina 19\nPatina 20\nPatina 21\nPatina 22\nPatina 23\nPatina 24\nPatina 25\nPatina 26\nPatina 27\nPatina 28\nPatina 29\nPatina 30"
   },
   {
     "img": "Shape-Breaking Arrangement (80 Styles).JPG",
     "title": "Shape-Breaking Arrangement (80 Styles)",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/UQEXjaIQ#Pvzu9PLpBd2ztFP9g1lBwbWA7AYpMpyzGLmlndVPRpo\nsource: https://pan.baidu.com/s/1TxcwcWTxZsT49fotxwpUlw?pwd=yemu\n\nBrushes (80):\nDot Sauce ①\nDot Sauce ②\nDot Sauce ③\nChewy Noodle Chunk\nButterfly Pasta\nFrozen Fries\nRice Cake Sticks\nWater-Boiled Meat Slices\nDurian Spikes\nHand-Rolled Noodles\nPressure Discs\nCurly Noodles\nThin Rice Cake Slices\nGarnish Veggie Bundle\nPointy Ooh\nLeaf Biscuit\nSoda Crackers\nPopsicle Sticks\nFrozen Jelly\nChocolate Sticks\nMagic Rich Chocolate\nWave Crest ①\nWave Crest ②\nSteamer Basket\nLadyfingers\nChewy Gluten\nChopsticks\nA Bit Prickly\nGone Rusty\nRhythm Lines\nChewy Noodles\nLittle Cones\nSharp Little Cones\nBaked Toast ①\nBaked Toast ②\nFruit Pastry\nPork Tenderloin\nCoarse Denim Pants ①\nCoarse Denim Pants ②\nInstant Noodles\nFlat Noodles ①\nFlat Noodles ②\nMili Shrimp Sticks\nSupreme Grilled Skewers\nPan-Fried Dumplings\nSea Urchin Short Spines\nSea Urchin Short Spines\nDried Noodles\nSauce Packets ①\nSauce Packets ②\nScallion Segments\nTasty Mung-Bean Sheets\nTie a Knot\nSuper Bounty\nDiagonal Slices\nThin Potato Slices\nNeeds Sharpening\nGreat Knife Skills\nPlastic Comb\nTata ①\nTata ②\nPolka-Dot Rhythm\nSuper Crocodile\nSteamed Bun Dots\nLittle Accents\nPressure Scraper\nClassic Hatching ①\nClassic Hatching ②\nClassic Hatching ③\nClassic Hatching ④\nClassic Hatching ⑤\nHandy Scrape Mesh\nPolka-Dot Fried Egg\nFine Fish Bones\nWafer Cookies\nKnife-Shaved Noodles\nPickled-Pepper Bamboo Shoots\nWavy Rolls\nInvincible Ripples\nData Bars"
   },
   {
     "img": "Simple Shapes 2.0 Series.JPG",
     "title": "Simple Shapes 2.0 Series",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/AQ1Wlbhb#xHZnozidVUx0s37hAlL__uxon9PgAADI3VvRvoH7wsY\nsource: https://pan.baidu.com/s/1VJDnctjA60a_lDzcH_1tGA?pwd=yemu\n\nBrushes (60):\nBig Star\nBurst Speech Bubble\nCrossing Seam Lines\nBrown Seam\nRemnant Marks\nAwkward Flash\nSingle Bird ①\nSingle Bird ②\nSeabird Flock\nSoft-Glow Houndstooth\nLittle Ghost ①\nDripping Liquid\nDense Hanging Strips\nPixel Fabric Check\nRag Ghost ①\nRag Ghost ②\nRing Scrape Mesh ①\nRing Scrape Mesh ②\nRing Scrape Mesh ③\nRing Scrape Mesh ④\nRing Scrape Mesh ⑤\nThree-Bar Grid\nJunma Plaid\nRadial Dancing Circles\nPowdered Sugar\nShards ①\nShards ②\nShip Wheel at Sea\nCrackling Pop Rocks\nPaper Cut Flames\nUnderlay Tea\nSkull Ink Stamp\nLittle Ghost ②\nHexagon Palace\nHexagon Array\nSASA ①\nSASA ②\nSix-Four Crystal\nRolling Debris\nBroken Scrape Rings\nRice Grain Tower ①\nRice Grain Tower ②\nMixed Silt\nLinked Window Frames\nCylinder Slanted Awning\nFour-Corner Fish Face\nPlump Round Leaves\nFour-Corner Even Square\nBone Fork Skirt\nGroup of Bones\nCloth Plaid Texture ⑥\nFabric Texture ⑦\nWoodcut Structure\nGrid Cookie ①\nGrid Cookie ②\nNeat Square Grid Cookie\nStalk Grit ①\nStalk Grit ②\nStalk Grit ③\nRefined Charcoal"
   },
   {
     "img": "Simple Shapes 3.0 Series.JPG",
     "title": "Simple Shapes 3.0 Series",
     "tags": ["brush", "夜沐SKY's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/sdEkjKJB#an0bTpxd9cJs09QLNeiv1crjQqZ87RdMtQcZDJpr4qU\nsource: https://pan.baidu.com/s/1pYiAAnY1kcIL0RdJE1bdPg?pwd=yemu\n\nBrushes (51):\nFolded Hook\nBulging Circle\nCircular Radial\nAncient Ruins\nSingle Solid Square-Circle\nSingle Hollow Square-Circle\nScattered Chrysanthemum\nFilm Screen Overlay\nEight-Point Star\nConvex Round Stamp\nRolling Waves\nShape Cloud\nTheorist Steps\nZigzag Square\nSolid Fan\nLine Fan\nChrysanthemum Bloom\nGradient Mooncake\nStart Spinning\nJust a Mooncake\nStars Again\nDing Dong\nWheel Ring\nCollapse\nRound Droplet\nFaint Droplet\nGugu Fold\nGugu Circle\nFishing Star\nWave Sound Ring\nShooting Star\nSimple Heart\nTen Star Anise\nButterfly Wave\nSemicircle Edge ①\nSemicircle Edge ②\nTinkering\nSimple Flower\nSmeary Radial\nSimple Bottle Cap\nSimple Carpet ①\nLayered Burst Star ①\nSimple Carpet ②\nSuper Spiral Square\nTriangle\nHollow Triangle\nSquare Rice Cake\nBang Bang Burst\nSimple Crescent\nSolid Wood Square\nLayered Burst Star ②"
   },
   {
     "img": "All-in-One Service.JPG",
     "title": "All-in-One Service",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/8Y9XjBpY#LBOyGJKwFB2_po6v-486M5M64GXcDjtMQK8sDCkXYXI\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (20):\nLineart 1\nLineart 2\nLineart 3\nLineart 4\nLineart 5\nColoring 1\nColoring 2\nColoring 3\nColoring 4\nColoring 5\nColoring 6\nColoring 7\nHatching Scatter\nHatching\nSmudge\nSmudge\nSmudge\nCircles and Dots_1\nPlump Butterfly_1\nSparkly_1"
   },
   {
     "img": "Three Brushes.JPG",
     "title": "Three Brushes",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/lUdlwK6Z#b5HJ8PPq5iIqmel_QVHBmscbG3Ur_9bNIRjUrehRmhI\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (3):\nLike Red\nLike Yellow\nLike Blue"
   },
   {
     "img": "Color Texture.JPG",
     "title": "Color Texture",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/RE8B0Q4A#yksk1FSDhtT_GSb0PqCfGkjdwZd29PIxTz4H9Ow2Ufc\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nSo Many Amazing Artists Out There\nSo What If There's One More of Me\nArtists Can't Draw Hands\nSomeone Divine Please Teach Me to Draw\nDad, Come See My Drawing\nThe Universe's Invincible Hatching Hero\nThe Whole World Is Waiting for Your Update"
   },
   {
     "img": "Color Soft Brush.JPG",
     "title": "Color Soft Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/FUtB1YhY#5yRLjTOUgks6IRmIhj60gi0N5Xyzl9ojhSafZCexrh0\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nI Transmigrated Into the Protagonist's Dad\nNever Thought I'd Have Mind-Reading\nThe Protagonist Has Dark Energy\nHis Classmate Keeps Following Him\nI Thought They Were Dating\nTurns Out His Classmate Wanted to Get Close to Me\nHe Wants to Be the Protagonist's Dad"
   },
   {
     "img": "Binary Pen Set.JPG",
     "title": "Binary Pen Set",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/tRdGSRoS#v7mcCCG6Z7_-LRhtS91NO9Tkwl-GaM3NFlO3zug5_CY\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nNo-Pressure Triangle Ruler\nHexagon Warrior\nUneven Thickness\nSquare Binary\nStandard Binary\nPressure Binary 1\nPressure Binary 2\nTranslucent Binary\nPressure Pass-Through Binary\nSand Grain Binary"
   },
   {
     "img": "Human World.JPG",
     "title": "Human World",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/9NFRWDjY#VIa_b97YLaQjQYjRy272aTJHUgnI0PAWolu23T35v8k\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nFlowers Falling in the Rain\nCat Cafe on a Branch\nWind Turning Book Pages\nDrifting Sadness\nInstalling Worries\nFragmentary Romance\nInsomnia Antidote"
   },
   {
     "img": "Be Happy Today.JPG",
     "title": "Be Happy Today",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/BENCAaJD#X4jby6ks6YmZT-DeY8WBt_HcactLryOTX5QxRoDoJf8\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nThe Sun Shines Overhead\nFlowers Smile at Me\nThe Little Bird Says\nGrass Grass Grass\nWhy Haven't You Gone to Draw Yet\nChop Some Vegetables\nStir-Fry a Dish"
   },
   {
     "img": "Winter.JPG",
     "title": "Winter",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/dBFQWZ4B#Nu3nKliKH3k7e1RVZd9emrnyBF0NQotzQneOChMsHFs\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nWearing 7 Pairs of Shorts and Still This Cold\nThe House Became a Big Cream Cake\nTaking a Big Bite of Snowflakes\nThe Snowman Has No Carrot\nLittle Painter in the Snow\nThe Snow Is So Beautiful, Do You Get It\nIn the Daytime I Love the Covers"
   },
   {
     "img": "Don't Steal My Fish.JPG",
     "title": "Don't Steal My Fish",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/YUMDQTwJ#4pGB8hNWhPhU4dYZ2_gMim00fYI-14fYc0og83trEOw\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nDouble-Line Illusion\nMulti-Line Grain\nMulti-Line Chaos\nJagged Sticking Pen\nParallel Space\nSoft-Edge Texture Pen\nFading Silky"
   },
   {
     "img": "Line Drawing Pen.JPG",
     "title": "Line Drawing Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/dIMCXaTQ#IeVPxaXao3PylMhiTmW943mGYC0AS0ZVf8o_NZoWcnw\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nCrumb Biscuit\nCrumbly Cookie\nNo-Pressure Slacking\nNeighborhood Power Outage\nChocolate Sauce\nSugar Crisp\nPuff Pastry Bread"
   },
   {
     "img": "Thick Application Brush.JPG",
     "title": "Thick Application Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/JBlAGRKT#JIiZaxVkBjb8S1WIxOkwMkNWealhEHKrjj3DQ0of5ok\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (1):\nBouquet"
   },
   {
     "img": "Color Changing Pen.JPG",
     "title": "Color Changing Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/hNVViaBa#2U6tBPj71R4oGpsoPQs936pq4lYsxmo_al4Xdw4fySA\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nBless My Grammar Fill-in-the-Blank\nBless My English Essay\nBless My Geography Multiple Choice\nBless My Math Progress\nBless My Politics Essay Questions\nBless Me to Do Well in Chinese\nBless Me to Pass History"
   },
   {
     "img": "Falling Universe.JPG",
     "title": "Falling Universe",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/cN9xFQwC#3lmGs3Lqdl6vtzZzBS3FtjFSoo8Fn6iwShYpMMptiTI\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nBetraying the Sun\nStar Glitch\nPillowing on Clouds into Dreams\nFalse Sky\nUnable Black Hole\nStrolling the Deep Sea\nEscape from the Human World"
   },
   {
     "img": "Ghost Wind Brush.JPG",
     "title": "Ghost Wind Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/EUMhzAhA#ZYn5dQymhNetI646ZCynMwOcV7iJPNygmSXhaLii59o\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nNo-Pressure Square*\nFire Needle*\nPatina Quality*\nAccidentally Ate Honey*\nBlack Hole Glitch\nSplit Brush.Silk\nOven*\nPressure Oven*\nScorch\nTugging*"
   },
   {
     "img": "School Assassination.JPG",
     "title": "School Assassination",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/FBVShKKb#5NNoD_IRh4PxYRtTR0VPv6TyUdEKIscyquLOdFFVinQ\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (9):\nZoning Out in Chinese Class\nSleeping in Math Class\nSpacing Out in English Class\nHistory Is My Homeroom Teacher\nGeography: Little Rainfall\nI Didn't Pick Physics\nI Didn't Pick Chemistry Either\nI Really Didn't Pick Biology\nSlacking Off in PE"
   },
   {
     "img": "Great Grass.JPG",
     "title": "Great Grass",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/dNVwgKoD#q2NWFqrScwZtocC7QANNllIBaM_jK8yNRN4LU1qcZAw\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nThe Dog Found Chocolate\nThe Chocolate Melted\nThe Dog Felt Strange\nIt Tested It With a Paw\nTook a Bite\nNot Cloying, Silky and Refreshing\nHoly Grass, So Crappy"
   },
   {
     "img": "QQ Battle.JPG",
     "title": "QQ Battle",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/RN9RUKjZ#whBvn-D2GIFdXlRtyCpqwzlAH4WNc-lHWkLjW2cfjg8\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nQQ Person Defeats the Prism Imp\nQQ Person Defeats the Snow Fiend\nQQ Person Defeats the Fuzzy Monster\nQQ Person Defeats the Sand Beast\nQQ Person Defeats the Pebble Ghost\nQQ Person Defeats the Dream Smoke Spirit\nQQ Person Defeats the Water Flow Sprite"
   },
   {
     "img": "Outline Pen.JPG",
     "title": "Outline Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/BQsH2BpZ#OwCyavL6D31rdGYugB2E-oFkjZOHqaiZyYxsUKBAbCk\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (8):\nPointed Edge Pen*\nSolid Square Pen*\nSmooth Round Pen*\nTransparency\nBlack Edge No Overlap\nDark Edge No Overlap\nPressure Silky\nPressure Bright Edge"
   },
   {
     "img": "Fish Pen.JPG",
     "title": "Fish Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/FR1izawI#5AAoydRvFZMvpy-YB4AP74trNRI787M0SH-H4MCW4Ck\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nMy Pen Broke and Spilled Ink\nSlacking Off Broken Pencil\nKids' Favorite Childhood Markers\nThe Highlighter Is Running Dry\nExam Slacking Answer-Sheet Pen\nOrdinary Mechanical Pencil\nHighlighter Goes to Work!"
   },
   {
     "img": "Line Teaching.JPG",
     "title": "Line Teaching",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/NR0XAQjC#ptlht9aX81NsIQ7PvJwbWh7LHKy-s1ZxAmV0lCpgc5w\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nThis Time I'm the Wicked Supporting Actress\nMy Mission Is to Hijack the Wedding\nI Finally Won Over the Male Lead\nThe System Told Me My Target Is the Female Lead\nWhat?\nNobody Told Me This Was a GL Story\n(៸៸᳐⦁⩊⦁៸៸᳐ )੭ The System Is Cute"
   },
   {
     "img": "New Brush.JPG",
     "title": "New Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/9IcDmZpA#juA0V-21F5rVVzm1tGT4T0lVMKHu5OSzpKYbE9pB_cw\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (19):\nWinter\nExploding Bug\nPapermaking\nLinen\nCold Remedy Granules\nSnap Pencil\nMystic\nOut of Ink (Slacking Off\nWatercolor Brush\nTexture Brush\nHard Square Brush\nDense Hatching\nHatching Scatter\nFlat Head\nDream Come True\nFaint Breath\nDragon's Beard Candy\nDragon's Beard Non-Blending\nDelay"
   },
   {
     "img": "Block Pen.JPG",
     "title": "Block Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/YEUxBITQ#EUzM3QRqm5az6Aj-hbBvL98-NmijLu2fjDTvd0CbU88\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nSand·Water\nTile·Road\nBridge·Sea\nSprout·Wood\nMist·Cloth\nRain·Snow\nMe·You"
   },
   {
     "img": "No Pressure Fish.JPG",
     "title": "No Pressure Fish",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/sAcXnIBL#LlezElOERMEHd8AwWfDzGBLjnjmMcroZjQKTPBZv9rE\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (8):\nRuins for Rent\nExplosion Scatter\nBroken Bridge Melting Snow\nCat Lying on Roses\nWater Cotton Sleep\nInfinite Disarray\nTraces and Clues\nEveryone, Don't Catch a Cold"
   },
   {
     "img": "No Pressure Sand.JPG",
     "title": "No Pressure Sand",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/AJ0xxajL#5JyDZKWmAu29mxZmaYYgrCMrXP8MFyemsDvd3IcrbcQ\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nI Got Myself a Domineering CEO\nHis Domineering Look Fascinates Me\nHis Little Wife Is Mine Too, Hehe\nHis House Is Mine Too, Hehe\nThe Land He Farmed Is Mine Too, Hehe\nHis Mom and the Butler Eloped?\nI Took Back Everything That's Mine, Hehe"
   },
   {
     "img": "No Texture.JPG",
     "title": "No Texture",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/4NFG3I7R#Y0Sq7nxZ__GxWoT9YCCSbgglAdCJNmFs8rhzAqC6hEc\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nMeow Meow Meow\nWoof Woof Woof\nRibbit Ribbit Ribbit\nQuack Quack Quack\nTweet Tweet Tweet\nBaa Baa Baa\nDaddy Daddy Daddy"
   },
   {
     "img": "Simple Mid-Autumn.JPG",
     "title": "Simple Mid-Autumn",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/8BcCAZJR#6qYtesyo3ufv_cPlu58F4jXWo-Wt2T5C-qnP08Rp9AQ\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nOrdinary Pineapple\nOrdinary Date Paste\nOrdinary Five-Nut\nOrdinary Sesame\nOrdinary Egg Yolk\nOrdinary Lava Custard\nOrdinary Red Bean Paste\nOrdinary Jam\nOrdinary Filling\nOrdinary Crumbs"
   },
   {
     "img": "Most Saturated.JPG",
     "title": "Most Saturated",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/AJM10ASB#6lSxRqEnhlLikK0MkFztFHGwDgBuRKXiwipijmXBjKo\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (61):\n7749 Did You Finish the Video\n49, Go Back and Watch It If You Haven't Finished\n7749 Go Back Already\n77 Did You Hear Me [Staring]\nSeven People +\nSeven Lamps ×\nSeven Fish +-\nSeven Windows +×\nSeven Umbrellas ×\nSeven Bowls ×\nSeven Sheets of Paper +-\nSeven Wisps of Wind +-\nSeven Balls of Fire +-\nSeven Stars ÷\nSeven Letters ÷\nSeven Flowers ÷\nSeven Spears ÷\nSeven Swords ÷\nSeven Crescent Moons ÷\nSeven Rainbows ÷\nSeven Dewdrops -×\nSeven Folding Fans -×\nSeven Fields +\nSeven Vegetable Plots +\nSeven Fruits -×\nSeven Flute Notes %\nSeven Lines of Poetry +-×\nSeven Rows of Seedlings +×\nSeven Arch Bridges +×\nSeven Knives ×\nSeven Springs +×\nSeven Houses +-\nSeven Year Pact +\nSeven Tons of Crap +-×\nSeven Blobs of Domineering CEOs +-\nSeven Young Wives +\nSeven Computers +\nSeven Flatbreads +-\nSeven Ladles of Broth +-\nSeven Arrows +\nSeven Meters of Road +×\nSeven Leaves ×\nSeven Days Off -×\nSeven Scrolls -\nSeven Breaths of Sound -×\nSeven Fruit Stems +-\nSeven Ravine Streams +×\nSeven Shu Spears +-×\nSeven Scallions +-×\nSeven Garments +-×\nSeven Loops ÷\nSeven Layered Dances ÷\nSeven Desert Sands +-\nSeven Inches of Gold +-\nSeven Pots of Water +\nSeven Grains of Rice +-\nSeven Plum Branches +\nSeven Sugar Cubes +-\nSeven Hats +\nSeven Petal Stamens ×\nSeven Buds +×÷"
   },
   {
     "img": "Pencil.JPG",
     "title": "Pencil",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/1RVjxYQT#X60AB3NuFVnxFpCalOIBG76jwmxnH-i6-cCEBdUk_xY\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (11):\nMinghong\nMarquis of Xinting\nKunwu\nAnguo\nBaibi\nChaozhi\nYong'an\nChiye\nRuanshi\nLongquan Taia\nLongquan Taia 2"
   },
   {
     "img": "Minimalist Style.JPG",
     "title": "Minimalist Style",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/5cllGAyC#DY9IsVx4mC60uOaZCBC_RyJ3BHUq6E8lXFEXRs1Jh78\nsource: https://pan.baidu.com/s/1ORWkLyTxwfZLogqA_vnQbw?pwd=yp44\n\nBrushes (8):\nMy Youthful Glow Faded Long Ago\nAll Things Wear Away\nSeven Times I've Seen the River Moon Full\nWho Ever Promised Those Seven Words\nSacrificing to the Book-God Changen\nGathering Moons by the Whale's Mouth\nThe Wine Banner Still Calls\nHehe"
   },
   {
     "img": "Ultimate Black God.JPG",
     "title": "Ultimate Black God",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/hRNTiaYb#vQLyKp7qeNc7_J4i-lScxN7BbVNwwxIKpiZYqt4FhJQ\nsource: https://pan.baidu.com/s/1MDecNI04Xo3QlCzRElETOQ?pwd=7749\n\nBrushes (7):\nSi-19\n4-Shi-9\n40-Jiu\n77-49\nSishijiu 1\nSishijiu 2\nSishijiu 3"
   },
   {
     "img": "Dream Love Pen.JPG",
     "title": "Dream Love Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/9M8ERb5J#NTIHEkYlbb1K_ytNFmD4ka4zXma51TRBrt1NFaVREPk\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nMelts in Your Mouth\nCrispy Outside, Tender Inside\nBouncy and Stretchy\nMoist and Refreshing\nCrispy and Prickly\nSweet and Sour\nNumbing-Spicy and Addictive"
   },
   {
     "img": "Pressure Simulation.JPG",
     "title": "Pressure Simulation",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/MQERVJ5a#jDidNPSVedi4coBuCR1PxI9Cq2xIG3u8qrOJ55S-3mE\nsource: https://pan.baidu.com/s/18EG5SM2h6ytWubLBu5k5pA?pwd=7749\n\nBrushes (36):\nLineart 1/All-in-One Service\nLineart 2/All-in-One Service\nLineart 3/All-in-One Service\nLineart 4/All-in-One Service\nLineart 5/All-in-One Service\nPressure Pass-Through Binary/Binary Pen Set\nInsomnia Antidote/Human World\nChocolate Sauce/Line Drawing Pen\nPolitics/Color Changing Pen\nGeography/Color Changing Pen\nStrolling the Deep Sea/Falling Universe\nFalse Sky/Falling Universe\nFire Needle/Ghost Wind\nI Didn't Pick Chemistry Either/School Assassination\nTook a Bite/Great Grass\nDefeats the Prism Imp/QQ Battle\nSmoke Cloud Temple/Fish Pen\nCream Crit/Fish Pen\nWoof Woof Woof/No Texture\nDaddy Daddy Daddy/No Texture\nMarquis of Xinting/Pencil\nAnguo/Pencil\nLongquan Tai'a/Pencil\nPlain Jujube Paste/Simple Mid-Autumn\nDomineering CEO's Butler/Light Brush\nScheming Green Tea/Hard Solid Pen\nMy Arch-Rival Is Scheming Against Me/Transmigrated as the Villain\nWishing on a Shooting Star/Fairy Tale\nTombliboo/Garden Babies\nBig Bro, Don't Be Scared/Rejoice × Dove\nCola Pomegranate/Fresh Fruit Orchard\nDid You Finish the Video/Most Saturated\nSeven Computers/Most Saturated\nMy Youthful Glow Faded Long Ago/Minimalist Style\nI Love/Beach Lines\nLinen/New Brush"
   },
   {
     "img": "Ink Wash.JPG",
     "title": "Ink Wash",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/0IckkZyT#N5bC0wTHY9zHhMhPOczY9ktwao0Q6h38reVc485PbcE\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nSmoke Gauze\nGrain of Rice\nWater Complexion\nMadness\nDead Sea\nIce Time\nAmong the Clouds"
   },
   {
     "img": "Fruit Zoo.JPG",
     "title": "Fruit Zoo",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/RcsEgCYA#jiYIdSMp4UUyX_gnS_xGcv_83vXgWs4bHqsPAirYWKM\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nFire Dragon Bird\nBanana Deer\nPeach Monkey\nPomelo Tiger\nLychee Lion\nPear Horse\nHami Melon Bear"
   },
   {
     "img": "Beach Lines.JPG",
     "title": "Beach Lines",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/MEtXCbSK#zgNWlRqNUb_72BqkyDLl65RIaPr2DU0v4X2t5jY7sHk\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nMonday\nFlow\nDregs\nDreamed Of\nSugar Cubes\nI Love\nI Love 2"
   },
   {
     "img": "Light Brush.JPG",
     "title": "Light Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/8ZEiGAAb#bE631RjG2v_bD1OKRk66r7vROVWpGhq6BVnjVzNCXLc\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nDomineering CEO\nDomineering CEO's Mom\nDomineering CEO's Fiancee\nDomineering CEO's Beloved\nDomineering CEO's Butler\nPassing Old Man\nI Am the Big Boss"
   },
   {
     "img": "Late Night Tea.JPG",
     "title": "Late Night Tea",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/UMVRzCAB#TOwhQd2hbB46Ytaojrb2kDUFgvMsrbs-TbmenscV6NI\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nWest Lake Longjing\nBiluochun\nLu'an Guapian\nLushan Yunwu\nJunshan Yinzhen\nXinyang Maojian\nHuangshan Maofeng"
   },
   {
     "img": "Mixed Colors.JPG",
     "title": "Mixed Colors",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/0Mk3DCwT#rQcuj6ds3iFGTDgcfISFebsKQS9qB0_b5Foo6NY63Pg\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nPlease Give Me a Blanket\nPopsicles Are a Must\nSoft Ink Trump Card\nBread Crumb Dots\nThe Gravel Road Is Too Far\nCookie Crumbs Show Up So Well\nOnly Brokenness Remains"
   },
   {
     "img": "Explosion.JPG",
     "title": "Explosion",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/tANyXQbJ#fQJwlrzIwqTGYJnDiMz6qTjWmv4twnkDqB50QqUmZ2s\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nCongratulations on Transmigrating Successfully!\nNow You Are the Host\nYour Mission Is Being Sent…\nPlease Draw an Awesome Painting\nBe Sure to Complete the Mission\nOtherwise the World Will Stop Running\nIt's Up to You to Save the World!"
   },
   {
     "img": "Candy Explosion.JPG",
     "title": "Candy Explosion",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/8Ac0yJaa#4p0fuy-uhIwTE49r8420LLkGG70cquFTqG2PH32-Sxo\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nBloodless Killer\nStomachache Schoolkid\nDomineering Little Wife\nInnocent Lao Gan Ma\nGrumpy Dog Crap\nTwo-Meter Little Old Man\nDepressed Big Baby"
   },
   {
     "img": "Awesome or Not.JPG",
     "title": "Awesome or Not",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/dYsRAbhb#2yK16Qk_WRhuqOmxA39FIHI11-znGD8BN2OUKXs6brc\nsource: https://pan.baidu.com/s/19iJNaEk7Ne6X6hKIKr670A?pwd=x661\n\nBrushes (8):\n49-You Have to Help Me Get a Hair Transplant\n49-You Have to Help Me Get a Hair Transplant/2\n49-Dazzle Your Blind Eyes\n49-Grass\n49-Genius\n49-Genius.Reverse\n49-Yummy Food\n49-Murderous Intent Awakened"
   },
   {
     "img": "Rose Bloom.JPG",
     "title": "Rose Bloom",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/VZUT0TLQ#yCAfGtHvQOGsiSq8ah83Fvr7Fal8AQEea9GYQYCjBbw\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nA Little Boy Gave Me Roses\nI Carefully Held Them in My Palms\nHe Wanted Me to Keep Him Company More\nSoon He Fell Ill with a Strange Disease\nI Never Expected Him to Come to My House\nComing Home from Work, I Opened the Door\nHe and the Roses Had Quietly Fallen Asleep"
   },
   {
     "img": "Sweet Double.JPG",
     "title": "Sweet Double",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/QEUlzTZI#4syZBvcVOz05gFpOmPXnJj3OvmY_NpYPO9I_uGZ17QQ\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (2):\nHigh Summer\nLate Autumn"
   },
   {
     "img": "Hard Pen.JPG",
     "title": "Hard Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/wBUnxRxZ#Lf60P2oEaCXQReQsI6cUt-I9WvN4tP1yGLsxOBZnquo\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nWicked Supporting Actress\nScheming Green Tea\nUseless Brother\nScheming Male Lead\nUnhinged Female Lead\nYandere Junior\nStoic Man in Black"
   },
   {
     "img": "Transmigration Villain.JPG",
     "title": "Transmigration Villain",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/YUVzVAyY#6F1tZ8X_Px1Zcko9Z9VMFB1epQ0TjHbcMMICnFiIkJU\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nThe Good Guys Are More Scheming Than Me\nI'm Upright\nI'm Smooth in Dealing with Things\nThe Protagonist Wants to Stone Me to Death\nMy Dumb Teammate's Brain Short-Circuited\nMy Arch-Rival Is Scheming Against Me\nOh No! The Protagonist Likes Me!?"
   },
   {
     "img": "Fairy Tale.JPG",
     "title": "Fairy Tale",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/1dsGwZCY#5EWeh9NT7du4_41BLFq3f56k8W4TjNqNthiyPdTJhpE\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nForest Treehouse\nPoison Mushroom Soup\nForest Path\nPinecone Carnival\nRainbow Broken Bridge\nWishing on a Shooting Star\nFlower Burial"
   },
   {
     "img": "Pen Spirit Rebirth.JPG",
     "title": "Pen Spirit Rebirth",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/NR0TmTAZ#pchYi1nZ3jPsKiFVzIVZCOxnsffsjP9YkQ7Galcr8UE\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nCrossing the Latrine to See You\nSeeking a Mud Puddle Jumping Tutorial\nCapture a Woman's Heart\nCapture a Man's Heart\nReward Myself with a Slap\nBut I Think This Is Sacred\nSacred, Your Thunder"
   },
   {
     "img": "Brush Unripe.JPG",
     "title": "Brush Unripe",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/9BEGXCAL#IqE3U2GZpehhcqqJAWB0PzZy0bwLPkVEEJPzcW9JV4E\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nLittle Mouse\nUp the Lamp Stand\nStealing Oil to Eat\nCan't Get Down\nMeow Meow Meow\nThe Cat Is Coming\nTumbling Down Head over Heels"
   },
   {
     "img": "Wait Draft.JPG",
     "title": "Wait Draft",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/1Y9RESKI#9X0pPxahDHbbQHOm4_-IVQADUfEuR_fGGZsLaCqPJK4\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nBanfenghe\nWater Benzoin\nFigwort Root\nTinglizi\nTrumpet Vine Flower\nDryopteris Rhizome\nAutumn in the Han Palace\nCassia Seed\nRosewood Heartwood\nAgarwood"
   },
   {
     "img": "Simple Pattern.JPG",
     "title": "Simple Pattern",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/UJsHEZIK#FkI7NN99-qXNHQGbztES5Fqy-EljyRC3C4lSggF_E00\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nHollow Star\nDiamond\nPentagon\nSquare\nHeart\nRound Stripes\nCross\nColored Sparkle\nBlack-and-White Sparkle\nDot"
   },
   {
     "img": "Texture Brush.JPG",
     "title": "Texture Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/wdllhCBS#wjl_Pi_O2INjEmxiCVR5NiyHBqfjDPjioCj9iJFx-sQ\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nGauze Silk Rhapsody\nAttack on Thorn Valley\nExpired Yesterday\nSleepless with the Moon\nReborn in the Ruins\nHappiness Loading\nSweet Dreams Will Come True"
   },
   {
     "img": "Dots and Lines.JPG",
     "title": "Dots and Lines",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/AJsGTKaL#O3XAeufwyU7aEsUJR0pc-IF1lsf6UmHd6JRkTk-NV3E\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nSea Urchin\nTen-Line Staff\nBird's Nest\nDot\nFlying Bugs\nA Little\nChicken Coop\nMuttering\nPatterned Glass\nPoor Student"
   },
   {
     "img": "Garden Baby.JPG",
     "title": "Garden Baby",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/FBcFyKgJ#sL99A2PfLFjB9T5cmlyJR1Lrmrw95xsMLU1Sr2NOtzY\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nIgglepiggle\nUpsy Daisy\nMakka Pakka\nLittle Dot\nLittle Bean\nNinky Nonk\nTombliboo"
   },
   {
     "img": "Draft Soft Pen.JPG",
     "title": "Draft Soft Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/MIMliIRA#L9ghCBIwX38HxArNB-jFvZH04bI9QgBaP16wJCBC9hc\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nOne Cup of Milk Tea\nTwo Cups of Cola\nThree Cups of Juice\nFour Cups of Milk\nFive Cups of Coffee\nSix Cups of Tea\nSeven Pots of Wine"
   },
   {
     "img": "Blue Hope.JPG",
     "title": "Blue Hope",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/RVVHxaKC#hGnvY7sXbvJ11AB_dBlEV7nQDareFK_3qvneeVAOzLo\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nSky and Butterfly\nMidnight Bell\nSea Indigo\nMoon Tilting the Clouds\nWater in the Lake\nElf Eyes\nMisty Glacier"
   },
   {
     "img": "Blood Stains.JPG",
     "title": "Blood Stains",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/RIdAlTIT#B8adL42HqEkKnLlfgDHrW9r2yXZfOHpHF2UPKTqeOWU\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (11):\nLarge Flaky Area\nScrape\nCut\nBlood Streaks\nLight Splash\nBlood Dots\nSlight Bleed\nMild\nWet-Edge Scribble\nSpot\nSmear Marks"
   },
   {
     "img": "Decoration Brush.JPG",
     "title": "Decoration Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/gYkWgSzJ#Rs7xb58qM0lAzr0iv21Mly0ZnwBCBNQOLO_Vbke2cg8\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nSwimming Fish\nPlump Butterfly\nCircles and Dots\nTech Feel\nGreen Plant Leaves\nTorn Paper Edge\nStains and Bloodstains\nPaper Clip\nPointy\nVertical Stripe Brush"
   },
   {
     "img": "Please Like Me.JPG",
     "title": "Please Like Me",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/UMkWDJbA#WxymzIRfam0KG3ZqlZ-laiitnUWLI1HV7pCVDtx9GEw\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nSchool Belle/49\nSchool Bully/49\nSchool Heartthrob/49\nSchool Scumbag/49\nSchool Maniac/49\nSchool Nuisance/49\nSchool Pet/49"
   },
   {
     "img": "Transition Texture.JPG",
     "title": "Transition Texture",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/sdElGBLQ#OSxJV7uZ_73GjhvMYZIEe2FPrkusdtFEFz3OS8m23v0\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nSmall Flowers\nIce Pellets\nMixed Firewood\nTraces\nDry Lake\nPatch Spots\nMessy"
   },
   {
     "img": "Rebirth Pen.JPG",
     "title": "Rebirth Pen",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/ZBk0EShC#hi9aQkOZYHN8W2gWtS5YQ6x0TRfkaIEL-nRr-3Zzvfk\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nI Was Reborn\nMy Dad Is #1 on the Rich List\nI Have Seven Older Brothers\nBought Out the Princess Dresses Overnight\nThe Villainess Is Jealous of Me\nSo She Killed My Seven Brothers\nLiving Happily with Me"
   },
   {
     "img": "Gold Foil.JPG",
     "title": "Gold Foil",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/ZIUTWLwK#vNG5srOjv97MgkKngnCODjAF4xS7UXz7ks6kO-elh20\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nGold Foil·Treetop\nGold Foil·Midnight\nGold Foil·Rock\nGold Foil·Matsutake\nGold Foil·Fuzzy\nGold Foil·Pebbles\nGold Foil·Hatching\nGold Foil·Sand\nGold Foil·3D\nGold Foil Texture Brush"
   },
   {
     "img": "Soft Beauty Brush.JPG",
     "title": "Soft Beauty Brush",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/kUciGa5D#Z3j4ghjqw0vKJInjNRty6y0j0TOEa7phHGsFBugg-f4\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (10):\nNo Hair Loss Today\nBig Bro, Don't Be Scared\nI Want to Catch Grasshoppers\nNo Days Off for You\nUltimate Slouch Socks\nDon't Call Me Dad\nDon't Fight Over Top and Bottom\nToilet, Don't Explode\nSay Something Already\nThis Dish Is a Bit Spicy"
   },
   {
     "img": "Premium Looks Good.JPG",
     "title": "Premium Looks Good",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/kV8ByAgQ#ZlmOlAnaQ0bZTw1j179nyKWLrhU8Bj0ZD0g33XZlVm8\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (7):\nDouble Lineart\nDouble Lineart Soft\nDot-Screen Small Water Blocks\n49 I'm a Genius\n49 I'm So Awesome\n49 I'm So Handsome\n49 Too Perfect"
   },
   {
     "img": "Fresh Fruit Garden.JPG",
     "title": "Fresh Fruit Garden",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/xUkBXBKY#DxtXt4pJlVEv2U1_u3KmBtgIAz_KdTwp_kejDspaVCc\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (11):\nSugar-Coated Pineapple\nCola Pomegranate\nMystery Mist Hami Melon\nLightly Sweet Pomelo\nMilk Hawthorn\nPeach Fresh Orange\nFilled Mango\nSeedless Grapes\nSeven-Color Strawberry\nRed Bean Watermelon\nMung Bean Watermelon"
   },
   {
     "img": "Black and White.JPG",
     "title": "Black and White",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/EY0VCCrb#d4g7xomlFI0PPebWuOqe7jNqXNWoE5lnc8gOaOQgBpQ\nsource: https://pan.baidu.com/s/1FQW1F2HBHI9NpCQdfU-tXA?pwd=7749\n\nBrushes (15):\nThe CEO Fell in Love with You\nBut You're a Magical Girl\nThe World Needs Saving\nToo Bad You're Not the Protagonist\nActually the CEO Is a Magical Girl Too\nBut the Protagonist Isn't the CEO Either\nThe Protagonist Is the CEO's Kid\nThe Son Is a Prince from Another World\nThe Prince Gives You Five Million\nDon't Seduce His Dad\nBecause He's a Daddy's Boy\nYou Act Helpless\nSent a Message to the Mysterious Big Boss\nThe Message Reads\nShare This Brush Privately and I'll Stab Him (Inner Voice)"
   },
   {
     "img": "Wine Jar.JPG",
     "title": "Wine Jar",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/YR8ERRgB#bX_M2z0GJPtTunjOpPbxm99NJ2u2N91sAQrLhRdJY34\nsource: https://pan.baidu.com/s/1xKrZCu1bwWDCrV3-A8LUzQ?pwd=7749\n\nBrushes (9):\nBroken Thread/49\nPerfect Crime/49\nSeventh Heartbeat/49\nParallel World/49\nDreamer/49\nHeavenly Crap Descends/49\nEdgy Homeroom Teacher/49\nEighth Pen/49\nNinth Pen/49"
   },
   {
     "img": "Street Graffiti.JPG",
     "title": "Street Graffiti",
     "tags": ["brush", "七七祀拾酒's brushes"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/pUNg3bxb#FCfiEmtui2vkP4dmxWcRm-0Z-oG_vQl729RQBJ4YTGA\nsource: https://pan.baidu.com/s/1sbLkr3xxtOPqptJiGxJPQw?pwd=7749\n\nBrushes (7):\nToo Lazy to Think of a Name/49\nThis Brush Set Is Nameless/49\nJust Want to Sleep/49\nSleeping Is Great/49\nDid You Miss Me/49\nI Miss You All So Much/49\nHow Have You Been Lately/49"
   },
   {
     "img": "Line Drawing Brush Collection.JPG",
     "title": "Line Drawing Brush Collection",
     "tags": ["brush"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/pAllEbBB#OrF4xlgbXlUqYTsdH5RenjPxWA-5N2jCNfk9ivYGOaA\nsource: https://pan.baidu.com/s/1S6VHItlHACNpEn3KkEBV6g?pwd=4444\n\nBrushes (48):\nLineart Pen 1\nLineart Pen 2\nLineart Pen 3\nLineart Pen 4\nLineart Pen 5\nLineart Pen 6\nLineart Pen 7 - Pencil\nLineart Pen 8 - Color Pen\nLineart Pen 9\nLineart Pen 10\nLineart Pen 11\nLineart Pen 12\nLineart Pen 13 - Ink Wash\nLineart Pen 14 - Oil Pastel\nLineart Pen 15 - Grain\nLineart Pen 16 - Draft\nLineart Pen 17\nLineart Pen 18 - Mobile\nLineart Pen 19 - Mobile\nLineart Pen 20\nLineart Pen 21\nLineart Pen 22 - Ink Wash\nLineart Pen 23\nLineart Pen 23 - Needle Pen\nLineart Pen 24\nLineart Pen 25\nLineart Pen 26\nLineart Pen 27 - Outline\nLineart Pen 28\nLineart Pen 29 - Texture\nLineart Pen 30\nLineart Pen 31\nLineart Pen 32 - Brush Pen\nLineart Pen 33 - Blending\nLineart Pen 34\nLineart Pen 35\nLineart Pen 36 - Smudge\nLineart Pen 37\nLineart Pen 38 - Gouache\nLineart Pen 39\nLineart Pen 40\nLineart Pen 41 - Hair Strand\nLineart Pen 42 - Texture\nLineart Pen 43 - Texture\nLineart Pen 44\nLineart Pen 45\nLineart Pen 46\nLineart Pen 47"
   },
   {
     "img": "Sea Monster Brushes.JPG",
     "title": "Sea Monster Brushes",
     "tags": ["brush"],
+    "added": "2026-12-10",
     "text": "download: https://mega.nz/file/lEdFBaYT#zadKtHgz_SVIz9iH5IAogDliO4lfu5U7gL-O57wmbV0\n\nBrushes (18):\nLineart Pen [For Tablet]\nBig Monster - Lineart Pen [For Tablet]\nBig Monster - Round Tip Soft [For Tablet]\nBig Monster - Round Tip Solid [For Tablet]\nBig Monster - Technical Pen [For Tablet]\nBig Monster - Charcoal Pencil [For Tablet]\nBig Monster - Hard Pencil [For Tablet]\nBig Monster - Soft Pencil [For Tablet]\nBig Monster - Universal Brush [For Tablet]\nBig Monster - Flat Brush [For Tablet]\nBig Monster - Coloring Brush [For Tablet]\nBig Monster - Airbrush [For Tablet]\nSparkle Airbrush [For Tablet]\nAiry Hatching Airbrush [For Tablet]\nBubbles [For Tablet]\nButterfly [For Tablet]\nBrick Wall\nFlock of Birds"
   },
   {
     "img": "Satisfying Hodgepodge Stew!.JPG",
     "title": "Satisfying Hodgepodge Stew!",
     "tags": ["brush"],
+    "added": "2026-12-10",
     "text": "download: https://mega.nz/file/xYt1FSCD#8OKD75q0RAztK6pC3j1wWlxLUNMoDzAVtkNfcB_KbWc\n\nBrushes (11):\nDongdong-Style Pointed Tip\nLao Lei's Brushes Are All Here.\nHokkaido\nOverseas-Style Brush\nYarn\nButterfly Loves Flower (changes color, fun!)\nAuxiliary\nSkin-Red Airbrush\nAuxiliary\nAncient Painting Small Brush\nSea Monster-Style Flat Brush"
   },
   {
     "img": "One Ink's Brush.JPG",
     "title": "One Ink's Brush",
     "tags": ["brush"],
+    "added": "2026-12-10",
     "text": "download: https://mega.nz/file/QNVHQbjL#rqKqwkuuITcw7UgIbR91HX69M7eya6J2_-6oMpwF5E4\n\nBrushes (1):\nOne Ink's Brush"
   },
   {
     "img": "Thin Oil.JPG",
     "title": "Thin Oil",
     "tags": ["brush"],
+    "added": "2026-12-10",
     "text": "download: https://mega.nz/file/NU8FnCQI#uIIKimKaDKuQUHir7_ERD_KvyOCFVAwt7D7FNP2Ib5M\n\nBrushes (7):\nThin Oil (Modified)\nThin Oil\nHeavy Color (Modified)\nHeavy Color (Modified) Light Tint\nFaux High-Oil 1\nFaux High-Oil 1 (Low Flow)\nFaux High-Oil 1 (Color-Mixing)"
   },
   {
     "img": "COLOR.JPG",
     "title": "COLOR",
     "tags": ["willow pen"],
+    "added": "2026-12-10",
     "text": "download: https://mega.nz/file/5F9TmKYb#DT08ZqHMUZrEITxrVY0wEdXR1OBcw5pbqVI4TTi-Yjc\n\nBrushes (5):\nClassic (Soft Edge)\nSea Monster Willow\nThin Outline\nThin Colored Outline\nOld Willow"
   },
   {
     "img": "Assassination Mission.JPG",
     "title": "Assassination Mission",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/tANyXQbJ#fQJwlrzIwqTGYJnDiMz6qTjWmv4twnkDqB50QqUmZ2s\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Candy House.JPG",
     "title": "Candy House",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/gEtzkb4C#sqwMdcGuoGFcOeb0UMZKXe4sLqvGO5wGYkzk3JTvhsI\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Don't Be Sad.JPG",
     "title": "Don't Be Sad",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/1FVBXCZR#CeeH89TvsudUWtJPjU1YrV2242ZzfMIhASXFDj7B2mk\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Endless Dream.JPG",
     "title": "Endless Dream",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/UFkjQagY#wUJgdREgjEIehyPuQEihJ02nio0Rb1Vxx5IpEhgbj6s\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Forty-Nine Days.JPG",
     "title": "Forty-Nine Days",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/EREFAYIR#T7yh_aULooJ0mzMxC679UdidOEPLGMaEvGZS34Bgp74\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Melancholy Bay.JPG",
     "title": "Melancholy Bay",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/FZciWBAC#LosmFnBLCmbq5OXF9cSGKEx-iqELKoCZfrBVJT6fgqE\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Secret Crush Story.JPG",
     "title": "Secret Crush Story",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/0c9WTSha#dDMVF0I_saEh88-vIJzaKakiJI6-m1ghIYPqBcrVoI8\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Secret Crush Story 2.JPG",
     "title": "Secret Crush Story 2",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/gI8DkDjK#L9rP_KJ32dk2qonvKbxwt3sIi7E2RGOzI6WRWiY7Z84\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Secret Diary.JPG",
     "title": "Secret Diary",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/sJk3jZ5B#80L1kzpgBEe-lK3S5HHgGcgODgPdSZu1uH1Bx-peTR8\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "Things to Note.JPG",
     "title": "Things to Note",
     "tags": ["gradient map", "七七祀拾酒's gradient maps"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/BEkWAJRD#uOVbfjoaw8Z64wCWmpMD6rdfxpmUh3zGOI0pnKI6toU\nsource: https://pan.baidu.com/s/1vkV6lYPvDQll6UTgrv0AUQ?pwd=7749"
   },
   {
     "img": "ˢʰᵉⁿᶻⁱ.JPG",
     "title": "ˢʰᵉⁿᶻⁱ",
     "tags": ["brush"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/IBsnhQ4b#nu77oucHg0AqyFzz1QDygBSxhG1KD5-G2zklw7_2vBg\nsource: https://pan.baidu.com/s/1JRJPuSIec7deT-ObDNpBTA?pwd=9phn\n\nBrushes (10):\nCompact ˢʰᵉⁿᶻⁱ\nSoft ˢʰᵉⁿᶻⁱ\nHard ˢʰᵉⁿᶻⁱ\nSoft Round ˢʰᵉⁿᶻⁱ\nHard Round ˢʰᵉⁿᶻⁱ\nWorn ˢʰᵉⁿᶻⁱ\nCrackle ˢʰᵉⁿᶻⁱ\nAbout to Rain ˢʰᵉⁿᶻⁱ\nMissed Trace ˢʰᵉⁿᶻⁱ\nPond Fish ˢʰᵉⁿᶻⁱ"
   },
   {
     "img": "Shape-Breaking Brush.JPG",
     "title": "Shape-Breaking Brush",
     "tags": ["brush"],
+    "added": "2026-12-10",
     "text": "download: https://mega.nz/file/4BcyxahJ#3U1Bb8Uau2Rfq4fNB5ClEsoMRTeXEip0d5BtCW9RMvc\nsource: https://pan.baidu.com/s/1O26q3I5jEZ0mbP3cFZ2G6Q?pwd=4444\n\nBrushes (16):\nShape-Breaking Brush 1\nShape-Breaking Brush 2\nShape-Breaking Brush 3\nShape-Breaking Brush 4\nShape-Breaking Brush 5\nShape-Breaking Brush 6\nShape-Breaking Brush 7\nShape-Breaking Brush 8\nShape-Breaking Brush 9\nShape-Breaking Brush 10\nShape-Breaking Brush 11\nShape-Breaking Brush 12\nShape-Breaking Brush 13\nShape-Breaking Brush 14\nShape-Breaking Brush 15\nShape-Breaking Brush 16"
   },
   {
     "img": "Tin Box Two Brushes.JPG",
     "title": "Tin Box Two Brushes",
     "tags": ["brush"],
+    "added": "2026-12-09",
     "text": "download: https://mega.nz/file/AckggKCJ#BLvAGpsSt15a8GAe9HVlsRCDSZXvHVzQOo5CvbEaIhc\nsource: https://pan.baidu.com/s/1VGNhtsJxM68uTGxHLqUkaw?pwd=4444\n\nBrushes (2):\nTin Box\nTin Box Water Stain Version"
   }
 ];
@@ -1056,6 +1228,8 @@ const SITE_NAMES = [[/mega\./, "Mega"], [/baidu\./, "Baidu"], [/drive\.google/, 
 const LINK_LINE = /^(download|source)(?: \[([^\]]+)\])?: (https?:\/\/\S+)\n?/gm;
 const BRUSH_LIST = /Brushes \((\d+)\):\n([\s\S]*)$/;
 const TELEGRAM = "https://t.me/ArtPlanetPro";
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ALPHABET = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 
 const $ = id => document.getElementById(id);
 const gallery = $("gallery");
@@ -1066,7 +1240,13 @@ const modal = $("modal");
 const viewer = $("viewer");
 const viewerImg = $("v-img");
 const reqDialog = $("req");
+const sortBtn = $("sort-btn");
+const sortMenu = $("sort-menu");
+const letterBar = $("letters");
+const datesBar = $("dates");
 let activeTag = null;
+let sortMode = "newest";
+let activeLetter = null;
 let lastFocused = null;
 
 function el(tag, className, text) {
@@ -1142,13 +1322,75 @@ function matches(item, query) {
   return norm(query).split(/\s+/).every(word => haystack.includes(word));
 }
 
+// "2026-12-10" -> "10 December 2026"
+function formatDate(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return day + " " + MONTHS[month - 1] + " " + year;
+}
+
+// Shrinks the dates line until it fits on one row
+function fitDates() {
+  let size = 12;
+  datesBar.style.fontSize = size + "px";
+  while (datesBar.scrollWidth > datesBar.clientWidth && size > 6) {
+    size -= 0.5;
+    datesBar.style.fontSize = size + "px";
+  }
+}
+
+function showDates() {
+  const dates = images.map(item => item.added).filter(Boolean).sort();
+  datesBar.hidden = dates.length === 0;
+  if (dates.length === 0) return;
+  datesBar.textContent = "Updated " + formatDate(dates[dates.length - 1]) + " \u00b7 Archiving since " + formatDate(dates[0]);
+  fitDates();
+}
+
+// "A".."Z" for titles starting with a Latin letter, otherwise "#"
+function firstLetter(title) {
+  const plain = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  const first = plain.match(/[\p{L}\p{N}]/u);
+  return first && /[a-z]/i.test(first[0]) ? first[0].toUpperCase() : "#";
+}
+
+function sortItems(items) {
+  const order = new Map(images.map((item, index) => [item, index]));
+  const byFile = (a, b) => order.get(a) - order.get(b);
+  const byName = (a, b) => a.title.normalize("NFKD").localeCompare(b.title.normalize("NFKD"), "en", { numeric: true, sensitivity: "base" });
+  const sorters = {
+    newest: (a, b) => (b.added || "").localeCompare(a.added || "") || byFile(a, b),
+    oldest: (a, b) => (a.added || "9999").localeCompare(b.added || "9999") || byFile(a, b),
+    name: (a, b) => ALPHABET.indexOf(firstLetter(a.title)) - ALPHABET.indexOf(firstLetter(b.title)) || byName(a, b)
+  };
+  return [...items].sort(sorters[sortMode]);
+}
+
+function renderLetters(items) {
+  letterBar.hidden = sortMode !== "name";
+  letterBar.replaceChildren();
+  if (sortMode !== "name") return;
+  const present = new Set(items.map(item => firstLetter(item.title)));
+  if (activeLetter && !present.has(activeLetter)) activeLetter = null;
+  ALPHABET.forEach(ch => {
+    const button = el("button", "letter" + (ch === activeLetter ? " active" : ""), ch);
+    button.type = "button";
+    button.disabled = !present.has(ch);
+    button.addEventListener("click", () => {
+      activeLetter = activeLetter === ch ? null : ch;
+      render();
+    });
+    letterBar.appendChild(button);
+  });
+}
+
 function render() {
   const query = searchBox.value.trim();
+  const found = images.filter(item => matches(item, query));
+  renderLetters(found);
+  const shown = sortItems(activeLetter ? found.filter(item => firstLetter(item.title) === activeLetter) : found);
+
   gallery.replaceChildren();
-  let shown = 0;
-  images.forEach(item => {
-    if (!matches(item, query)) return;
-    shown++;
+  shown.forEach(item => {
     const card = el("button", "card");
     const img = el("img");
     img.src = item.img;
@@ -1157,12 +1399,37 @@ function render() {
     card.addEventListener("click", () => openModal(item));
     gallery.appendChild(card);
   });
-  emptyMsg.style.display = shown ? "none" : "block";
+  emptyMsg.style.display = shown.length ? "none" : "block";
   tagBar.querySelectorAll(".tag").forEach(button => {
     const isAll = button.dataset.value === "";
     button.classList.toggle("active", isAll ? activeTag === null : button.dataset.value === activeTag);
   });
 }
+
+/* ---------------- Sort menu ---------------- */
+
+function closeSortMenu() {
+  sortMenu.hidden = true;
+  sortBtn.setAttribute("aria-expanded", "false");
+}
+
+function setSort(mode) {
+  sortMode = mode;
+  if (mode !== "name") activeLetter = null;
+  sortMenu.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.sort === mode)));
+  sortBtn.classList.toggle("on", mode !== "newest");
+  closeSortMenu();
+  render();
+}
+
+sortBtn.addEventListener("click", () => {
+  sortMenu.hidden = !sortMenu.hidden;
+  sortBtn.setAttribute("aria-expanded", String(!sortMenu.hidden));
+});
+sortMenu.querySelectorAll("button").forEach(b => b.addEventListener("click", () => setSort(b.dataset.sort)));
+document.addEventListener("click", e => {
+  if (!sortMenu.hidden && !sortMenu.contains(e.target) && !sortBtn.contains(e.target)) closeSortMenu();
+});
 
 /* ---------------- Popup ---------------- */
 
@@ -1250,6 +1517,8 @@ function openModal(item) {
   $("m-img").src = item.img;
   $("m-img").alt = item.title;
   $("m-title").textContent = item.title;
+  $("m-date").textContent = item.added ? "Added " + formatDate(item.added) : "";
+  $("m-date").hidden = !item.added;
   $("m-tags").replaceChildren(...item.tags.map(tag => {
     const chip = el("span");
     const icon = tagIcon(tag);
@@ -1366,13 +1635,16 @@ modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
 searchBox.addEventListener("input", render);
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if (viewer.classList.contains("open")) closeViewer();
+  if (!sortMenu.hidden) closeSortMenu();
+  else if (viewer.classList.contains("open")) closeViewer();
   else if (reqDialog.classList.contains("open")) closeRequest();
   else if (modal.classList.contains("open")) closeModal();
 });
 
+window.addEventListener("resize", fitDates);
+showDates();
 buildTags();
-render();
+setSort("newest");
 </script>
 </body>
 </html>
