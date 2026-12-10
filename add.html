@@ -86,62 +86,213 @@
     background: var(--panel);
     border: 1px solid var(--border);
   }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .top h2 { margin: 0; }
+  .top select { width: auto; }
   .center { margin-top: 8px; font-size: 0.75rem; text-align: center; }
 </style>
 </head>
 <body>
 
-<h2>Entry builder</h2>
-<p class="hint">Fill in the fields, build the entry, then copy it and send it on Telegram with your request. The site owner pastes it into the gallery.</p>
-<div class="note">Free brushes only. Paid brushes, or brushes that require payment to get, will not be added.</div>
+<div class="top">
+  <h2 data-i18n="title">Entry builder</h2>
+  <select id="ui-lang" aria-label="Language" data-i18n-label="language">
+    <option value="en">English</option>
+    <option value="ru">Русский</option>
+    <option value="es">Español</option>
+  </select>
+</div>
+<p class="hint" data-i18n="intro">Fill in the fields, build the entry, then copy it and send it on Telegram with your request. The site owner pastes it into the gallery.</p>
+<div class="note" data-i18n="note">Free brushes only. Paid brushes, or brushes that require payment to get, will not be added.</div>
 
-<label for="title">Title (brush pack name; a pasted .bru or .hsjgmap ending is removed)</label>
+<label for="title" data-i18n="labelTitle">Title (brush pack name; a pasted .bru or .hsjgmap ending is removed)</label>
 <input id="title" placeholder="Watercolor Set">
 
-<label for="img">Image file name (automatic: title + .JPG; only type here to override)</label>
+<label for="img" data-i18n="labelImg">Image file name (automatic: title + .JPG; only type here to override)</label>
 <input id="img" placeholder="Watercolor Set.JPG">
 
-<label for="type">Type</label>
-<select id="type"><option>brush</option><option>gradient map</option><option>willow pen</option><option>Other</option></select>
-<input id="type-other" class="other" placeholder="Type name (becomes the tag)">
+<label for="type" data-i18n="labelType">Type</label>
+<select id="type">
+  <option value="brush">brush</option>
+  <option value="gradient map">gradient map</option>
+  <option value="willow pen">willow pen</option>
+  <option value="Other" data-i18n="other">Other</option>
+</select>
+<input id="type-other" class="other" placeholder="Type name (becomes the tag)" data-i18n-ph="typeOtherPh">
 
-<label for="extra">Extra tags (optional, separated by commas, e.g. a creator's brushes)</label>
+<label for="extra" data-i18n="labelExtra">Extra tags (optional, separated by commas, e.g. a creator's brushes)</label>
 <input id="extra">
 
-<label for="added">Date added (today by default)</label>
+<label for="added" data-i18n="labelAdded">Date added (today by default)</label>
 <input id="added" type="date">
 
-<label for="dl">download link</label>
+<label for="dl" data-i18n="labelDl">download link</label>
 <input id="dl" placeholder="https://mega.nz/...">
-<label for="dl-lang">download language</label>
-<select id="dl-lang"><option>English</option><option>Chinese</option><option>Other</option></select>
-<input id="dl-other" class="other" placeholder="Language name">
+<label for="dl-lang" data-i18n="labelDlLang">download language</label>
+<select id="dl-lang">
+  <option value="English" data-i18n="optEnglish">English</option>
+  <option value="Chinese" data-i18n="optChinese">Chinese</option>
+  <option value="Other" data-i18n="other">Other</option>
+</select>
+<input id="dl-other" class="other" placeholder="Language name" data-i18n-ph="langOtherPh">
 
-<label for="src">source link</label>
+<label for="src" data-i18n="labelSrc">source link</label>
 <input id="src" placeholder="https://pan.baidu.com/...">
-<label for="src-lang">source language</label>
-<select id="src-lang"><option>Chinese</option><option>English</option><option>Other</option></select>
-<input id="src-other" class="other" placeholder="Language name">
+<label for="src-lang" data-i18n="labelSrcLang">source language</label>
+<select id="src-lang">
+  <option value="Chinese" data-i18n="optChinese">Chinese</option>
+  <option value="English" data-i18n="optEnglish">English</option>
+  <option value="Other" data-i18n="other">Other</option>
+</select>
+<input id="src-other" class="other" placeholder="Language name" data-i18n-ph="langOtherPh">
 
-<label for="names">Brush names (one per line, leave empty for none)</label>
+<label for="names" data-i18n="labelNames">Brush names (one per line, leave empty for none)</label>
 <textarea id="names"></textarea>
 
-<label class="confirm"><input type="checkbox" id="free"> <span>I confirm this material is free and does not require payment.</span></label>
+<label class="confirm"><input type="checkbox" id="free"> <span data-i18n="confirm">I confirm this material is free and does not require payment.</span></label>
 
-<button id="send" class="wide" disabled>Send entry on Telegram</button>
-<button id="build" class="wide secondary" disabled>Build entry</button>
+<button id="send" class="wide" data-i18n="send" disabled>Send entry on Telegram</button>
+<button id="build" class="wide secondary" data-i18n="build" disabled>Build entry</button>
 <div class="out-wrap" id="out-wrap" hidden>
-  <textarea id="out" readonly aria-label="Entry"></textarea>
-  <button id="copy" class="copy-in" type="button">Copy</button>
+  <textarea id="out" readonly aria-label="Entry" data-i18n-label="entryLabel"></textarea>
+  <button id="copy" class="copy-in" type="button" data-i18n="copy">Copy</button>
 </div>
 <div class="hint center" id="status" hidden></div>
 <div class="hint center" id="pre">
-  <div>Copies your entry and opens the Telegram chat.</div>
-  <div>Paste it there and press send.</div>
+  <div data-i18n="preA">Copies your entry and opens the Telegram chat.</div>
+  <div data-i18n="preB">Paste it there and press send.</div>
 </div>
 
 <script>
+const I18N = {
+  en: {
+    title: "Entry builder",
+    language: "Language",
+    intro: "Fill in the fields, build the entry, then copy it and send it on Telegram with your request. The site owner pastes it into the gallery.",
+    note: "Free brushes only. Paid brushes, or brushes that require payment to get, will not be added.",
+    labelTitle: "Title (brush pack name; a pasted .bru or .hsjgmap ending is removed)",
+    labelImg: "Image file name (automatic: title + .JPG; only type here to override)",
+    labelType: "Type",
+    typeOtherPh: "Type name (becomes the tag)",
+    labelExtra: "Extra tags (optional, separated by commas, e.g. a creator's brushes)",
+    labelAdded: "Date added (today by default)",
+    labelDl: "download link",
+    labelDlLang: "download language",
+    labelSrc: "source link",
+    labelSrcLang: "source language",
+    langOtherPh: "Language name",
+    optEnglish: "English",
+    optChinese: "Chinese",
+    other: "Other",
+    labelNames: "Brush names (one per line, leave empty for none)",
+    confirm: "I confirm this material is free and does not require payment.",
+    send: "Send entry on Telegram",
+    build: "Build entry",
+    copy: "Copy",
+    copied: "Copied",
+    entryLabel: "Entry",
+    preA: "Copies your entry and opens the Telegram chat.",
+    preB: "Paste it there and press send.",
+    doneA: "Entry copied.",
+    doneB: "Paste it into the Telegram chat and press send.",
+    failA: "Copy the text above,",
+    failB: "then paste it into the Telegram chat and press send."
+  },
+  ru: {
+    title: "Конструктор записей",
+    language: "Язык",
+    intro: "Заполните поля, составьте запись, затем скопируйте её и отправьте в Telegram вместе со своим запросом. Владелец сайта добавит её в галерею.",
+    note: "Только бесплатные кисти. Платные кисти, а также кисти, для получения которых нужна оплата, добавляться не будут.",
+    labelTitle: "Название (имя набора кистей; окончание .bru или .hsjgmap будет убрано)",
+    labelImg: "Имя файла изображения (автоматически: название + .JPG; вводите, только чтобы изменить)",
+    labelType: "Тип",
+    typeOtherPh: "Название типа (станет тегом)",
+    labelExtra: "Дополнительные теги (необязательно, через запятую, например, кисти автора)",
+    labelAdded: "Дата добавления (по умолчанию сегодня)",
+    labelDl: "ссылка для скачивания",
+    labelDlLang: "язык скачиваемого файла",
+    labelSrc: "ссылка на источник",
+    labelSrcLang: "язык источника",
+    langOtherPh: "Название языка",
+    optEnglish: "Английский",
+    optChinese: "Китайский",
+    other: "Другое",
+    labelNames: "Названия кистей (по одной в строке, можно оставить пустым)",
+    confirm: "Подтверждаю, что этот материал бесплатный и не требует оплаты.",
+    send: "Отправить запись в Telegram",
+    build: "Составить запись",
+    copy: "Копировать",
+    copied: "Скопировано",
+    entryLabel: "Запись",
+    preA: "Копирует вашу запись и открывает чат Telegram.",
+    preB: "Вставьте её там и нажмите «Отправить».",
+    doneA: "Запись скопирована.",
+    doneB: "Вставьте её в чат Telegram и нажмите «Отправить».",
+    failA: "Скопируйте текст выше,",
+    failB: "затем вставьте его в чат Telegram и нажмите «Отправить»."
+  },
+  es: {
+    title: "Generador de entradas",
+    language: "Idioma",
+    intro: "Rellena los campos, crea la entrada, cópiala y envíala por Telegram con tu solicitud. El dueño del sitio la añadirá a la galería.",
+    note: "Solo pinceles gratuitos. No se añadirán pinceles de pago ni pinceles que exijan un pago para obtenerlos.",
+    labelTitle: "Título (nombre del paquete de pinceles; se quita la terminación .bru o .hsjgmap)",
+    labelImg: "Nombre del archivo de imagen (automático: título + .JPG; escribe aquí solo para cambiarlo)",
+    labelType: "Tipo",
+    typeOtherPh: "Nombre del tipo (será la etiqueta)",
+    labelExtra: "Etiquetas extra (opcional, separadas por comas, p. ej., pinceles de un autor)",
+    labelAdded: "Fecha de adición (hoy por defecto)",
+    labelDl: "enlace de descarga",
+    labelDlLang: "idioma de la descarga",
+    labelSrc: "enlace de la fuente",
+    labelSrcLang: "idioma de la fuente",
+    langOtherPh: "Nombre del idioma",
+    optEnglish: "Inglés",
+    optChinese: "Chino",
+    other: "Otro",
+    labelNames: "Nombres de los pinceles (uno por línea, puede quedar vacío)",
+    confirm: "Confirmo que este material es gratuito y no requiere pago.",
+    send: "Enviar entrada por Telegram",
+    build: "Crear entrada",
+    copy: "Copiar",
+    copied: "Copiado",
+    entryLabel: "Entrada",
+    preA: "Copia tu entrada y abre el chat de Telegram.",
+    preB: "Pégala allí y pulsa enviar.",
+    doneA: "Entrada copiada.",
+    doneB: "Pégala en el chat de Telegram y pulsa enviar.",
+    failA: "Copia el texto de arriba,",
+    failB: "luego pégalo en el chat de Telegram y pulsa enviar."
+  }
+};
+
 const $ = id => document.getElementById(id);
+let lang = "en";
+const t = key => I18N[lang][key];
+
+// Same saved choice as the gallery, otherwise the browser's language
+function detectLanguage() {
+  try {
+    const saved = localStorage.getItem("lang");
+    if (I18N[saved]) return saved;
+  } catch (e) { /* storage may be blocked */ }
+  const browser = (navigator.language || "en").slice(0, 2).toLowerCase();
+  return I18N[browser] ? browser : "en";
+}
+
+function setLanguage(code, remember) {
+  lang = code;
+  if (remember) {
+    try { localStorage.setItem("lang", code); } catch (e) { /* ignore */ }
+  }
+  document.documentElement.lang = code;
+  document.title = t("title");
+  $("ui-lang").value = code;
+  document.querySelectorAll("[data-i18n]").forEach(node => { node.textContent = t(node.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(node => { node.placeholder = t(node.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-label]").forEach(node => node.setAttribute("aria-label", t(node.dataset.i18nLabel)));
+}
+
 const EXTENSION = /\.(bru|hsjgmap)$/i;
 const DEFAULT_LANG = { download: "English", source: "Chinese" };
 
@@ -220,13 +371,13 @@ $("title").addEventListener("input", () => {
   $(select).addEventListener("change", () => $(other).classList.toggle("show", $(select).value === "Other"));
 });
 ["free", "title", "dl", "src"].forEach(id => $(id).addEventListener("input", updateButtons));
+$("ui-lang").addEventListener("change", () => setLanguage($("ui-lang").value, true));
 
 $("build").addEventListener("click", show);
 $("copy").addEventListener("click", async () => {
-  const label = $("copy").textContent;
   if (await copyText($("out").value)) {
-    $("copy").textContent = "Copied";
-    setTimeout(() => { $("copy").textContent = label; }, 1500);
+    $("copy").textContent = t("copied");
+    setTimeout(() => { $("copy").textContent = t("copy"); }, 1500);
   } else {
     $("out").select();
   }
@@ -242,11 +393,13 @@ $("send").addEventListener("click", () => {
   copied.then(ok => {
     if (!ok) $("out").select();
     $("status").replaceChildren(
-      Object.assign(document.createElement("div"), { textContent: ok ? "Entry copied." : "Copy the text above," }),
-      Object.assign(document.createElement("div"), { textContent: ok ? "Paste it into the Telegram chat and press send." : "then paste it into the Telegram chat and press send." })
+      Object.assign(document.createElement("div"), { textContent: t(ok ? "doneA" : "failA") }),
+      Object.assign(document.createElement("div"), { textContent: t(ok ? "doneB" : "failB") })
     );
   });
 });
+
+setLanguage(detectLanguage(), false);
 </script>
 </body>
 </html>
