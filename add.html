@@ -18,6 +18,7 @@
     --warn: #f0c98a;
   }
   :root { color-scheme: dark; }
+  [hidden] { display: none !important; }
   * { box-sizing: border-box; }
   body {
     max-width: 640px;
@@ -66,15 +67,26 @@
   }
   button.secondary { background: var(--card); }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
-  pre {
-    padding: 12px;
-    font-size: 0.85rem;
-    white-space: pre-wrap;
-    word-break: break-all;
+  button.wide { display: block; width: 100%; }
+  .out-wrap { position: relative; margin-top: 14px; }
+  #out {
+    min-height: 170px;
+    padding-bottom: 38px;
+    font: 0.85rem/1.4 ui-monospace, Menlo, Consolas, monospace;
+    resize: none;
+  }
+  button.copy-in {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    margin: 0;
+    padding: 5px 12px;
+    font-size: 0.8rem;
+    font-weight: 400;
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 10px;
   }
+  .center { margin-top: 8px; font-size: 0.75rem; text-align: center; }
 </style>
 </head>
 <body>
@@ -116,10 +128,17 @@
 
 <label class="confirm"><input type="checkbox" id="free"> <span>I confirm this material is free and does not require payment.</span></label>
 
-<button id="build" disabled>Build entry</button>
-<button id="copy" class="secondary" disabled>Copy</button>
-<button id="send" class="secondary" disabled>Copy, then send on Telegram</button>
-<pre id="out"></pre>
+<button id="send" class="wide" disabled>Send entry on Telegram</button>
+<button id="build" class="wide secondary" disabled>Build entry</button>
+<div class="out-wrap" id="out-wrap" hidden>
+  <textarea id="out" readonly aria-label="Entry"></textarea>
+  <button id="copy" class="copy-in" type="button">Copy</button>
+</div>
+<div class="hint center" id="status" hidden></div>
+<div class="hint center" id="pre">
+  <div>Copies your entry and opens the Telegram chat.</div>
+  <div>Paste it there and press send.</div>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -185,12 +204,13 @@ async function copyText(text) {
 
 function updateButtons() {
   const ready = $("free").checked && cleanTitle() && (isLink($("dl").value) || isLink($("src").value));
-  ["build", "copy", "send"].forEach(id => { $(id).disabled = !ready; });
+  ["build", "send"].forEach(id => { $(id).disabled = !ready; });
 }
 
 function show() {
-  $("out").textContent = buildEntry();
-  return $("out").textContent;
+  $("out").value = buildEntry();
+  $("out-wrap").hidden = false;
+  return $("out").value;
 }
 
 $("title").addEventListener("input", () => {
@@ -204,14 +224,28 @@ $("title").addEventListener("input", () => {
 $("build").addEventListener("click", show);
 $("copy").addEventListener("click", async () => {
   const label = $("copy").textContent;
-  const ok = await copyText(show());
-  $("copy").textContent = ok ? "Copied" : "Select the text and copy it";
-  setTimeout(() => { $("copy").textContent = label; }, 1500);
+  if (await copyText($("out").value)) {
+    $("copy").textContent = "Copied";
+    setTimeout(() => { $("copy").textContent = label; }, 1500);
+  } else {
+    $("out").select();
+  }
 });
 $("send").addEventListener("click", () => {
   const entry = show();
-  copyText(entry);
+  $("pre").hidden = true;
+  $("status").hidden = false;
+
+  // Telegram can't prefill a topic, so the entry is copied to paste there
+  const copied = copyText(entry);
   window.open("https://t.me/ArtPlanetPro/1", "_blank", "noopener");
+  copied.then(ok => {
+    if (!ok) $("out").select();
+    $("status").replaceChildren(
+      Object.assign(document.createElement("div"), { textContent: ok ? "Entry copied." : "Copy the text above," }),
+      Object.assign(document.createElement("div"), { textContent: ok ? "Paste it into the Telegram chat and press send." : "then paste it into the Telegram chat and press send." })
+    );
+  });
 });
 </script>
 </body>

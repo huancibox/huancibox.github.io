@@ -35,7 +35,7 @@
     border-bottom: 1px solid var(--border);
   }
   .dates {
-    margin-bottom: 8px;
+    margin: 10px 16px 0;
     overflow: hidden;
     font-size: 12px;
     line-height: 1.3;
@@ -124,7 +124,8 @@
   .actions a:hover, .actions button:hover { color: var(--text); background: var(--panel); }
 
   /* Sort menu */
-  .sort-menu {
+  .menu.right { left: auto; right: 0; }
+  .menu {
     position: absolute;
     left: 0;
     top: calc(100% - 2px);
@@ -136,7 +137,7 @@
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
-  .sort-menu button {
+  .menu button {
     display: flex;
     justify-content: space-between;
     width: 100%;
@@ -150,9 +151,9 @@
     border-radius: 8px;
     cursor: pointer;
   }
-  .sort-menu button:hover { background: rgba(255, 255, 255, 0.08); }
-  .sort-menu button[aria-checked="true"] { background: rgba(139, 123, 255, 0.18); }
-  .sort-menu button[aria-checked="true"]::after { content: "\2713"; }
+  .menu button:hover { background: rgba(255, 255, 255, 0.08); }
+  .menu button[aria-checked="true"] { background: rgba(139, 123, 255, 0.18); }
+  .menu button[aria-checked="true"]::after { content: "\2713"; }
 
   /* A-Z letter row (shown when sorting by name) */
   #letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; padding: 12px 16px 0; }
@@ -460,70 +461,90 @@
 <body>
 
 <div class="search-wrap">
-  <div class="dates" id="dates"></div>
-  <input id="search" type="search" placeholder="Search by name, tag or description..." aria-label="Search the gallery" autocomplete="off">
+  <input id="search" type="search" placeholder="Search by name, tag or description..." data-i18n-ph="search" data-i18n-label="searchLabel" aria-label="Search the gallery" autocomplete="off">
   <div class="tagrow">
     <div class="actions left">
-      <button type="button" id="sort-btn" title="Sort" aria-label="Sort" aria-haspopup="true" aria-expanded="false">
+      <button type="button" id="sort-btn" title="Sort" aria-label="Sort" data-i18n-label="sort" aria-haspopup="true" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
       </button>
     </div>
-    <div id="tags" aria-label="Filter by tag"></div>
+    <div id="tags" aria-label="Filter by tag" data-i18n-label="tagsLabel"></div>
     <div class="actions">
-      <button type="button" id="req-open" title="Request a brush" aria-label="Request a brush">
+      <button type="button" id="lang-btn" title="Language" aria-label="Language" data-i18n-label="language" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></svg>
+      </button>
+      <button type="button" id="req-open" title="Request a brush" aria-label="Request a brush" data-i18n-label="requestBrush">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </button>
       <a href="https://t.me/ArtPlanetPro" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg>
       </a>
     </div>
-    <div class="sort-menu" id="sort-menu" role="menu" hidden>
-      <button type="button" role="menuitemradio" data-sort="newest">Newest</button>
-      <button type="button" role="menuitemradio" data-sort="oldest">Oldest</button>
-      <button type="button" role="menuitemradio" data-sort="name">Name (A&ndash;Z)</button>
+    <div class="menu" id="sort-menu" role="menu" hidden>
+      <button type="button" role="menuitemradio" data-sort="newest" data-i18n="newest">Newest</button>
+      <button type="button" role="menuitemradio" data-sort="oldest" data-i18n="oldest">Oldest</button>
+      <button type="button" role="menuitemradio" data-sort="name" data-i18n="byName">Name (A&ndash;Z)</button>
+    </div>
+    <div class="menu right" id="lang-menu" role="menu" hidden>
+      <button type="button" role="menuitemradio" data-lang="en">English</button>
+      <button type="button" role="menuitemradio" data-lang="ru">Русский</button>
+      <button type="button" role="menuitemradio" data-lang="es">Español</button>
     </div>
   </div>
 </div>
 
-<div id="letters" aria-label="Jump to letter" hidden></div>
+<div class="dates" id="dates" hidden></div>
+<div id="letters" aria-label="Jump to letter" data-i18n-label="letters" hidden></div>
 <div id="gallery"></div>
-<div id="empty">No images match your search.</div>
+<div id="empty" data-i18n="empty">No images match your search.</div>
 
 <div id="viewer"><img id="v-img" alt=""></div>
 
 <div id="req" role="dialog" aria-modal="true" aria-labelledby="req-title">
   <div class="req-box">
-    <button class="req-x" id="req-close" type="button" aria-label="Close">&times;</button>
-    <h2 id="req-title">Request a brush</h2>
-    <div class="req-note">Only free brushes can be added to the archive. Paid brushes, or brushes that require payment to get, will not be added.</div>
-    <label for="rq-name">Brush / pack name *</label>
-    <input type="text" id="rq-name" placeholder="e.g. Watercolor Set">
-    <label for="rq-link">Free download link *</label>
+    <button class="req-x" id="req-close" type="button" aria-label="Close" data-i18n-label="close">&times;</button>
+    <h2 id="req-title" data-i18n="requestBrush">Request a brush</h2>
+    <div class="req-note" data-i18n="reqNote">Only free brushes can be added to the archive. Paid brushes, or brushes that require payment to get, will not be added.</div>
+    <label for="rq-name" data-i18n="reqName">Brush / pack name *</label>
+    <input type="text" id="rq-name" placeholder="e.g. Watercolor Set" data-i18n-ph="reqNamePh">
+    <label for="rq-link" data-i18n="reqLink">Free download link *</label>
     <input type="url" id="rq-link" placeholder="https://">
-    <label for="rq-brushes">Brush names inside (one per line)</label>
+    <label for="rq-brushes" data-i18n="reqBrushes">Brush names inside (one per line)</label>
     <textarea id="rq-brushes"></textarea>
-    <label for="rq-type">Type</label>
-    <select id="rq-type"><option>brush</option><option>gradient map</option><option>willow pen</option><option>Other</option></select>
-    <input type="text" id="rq-type-other" placeholder="Type name" hidden>
-    <label for="rq-lang">Language</label>
-    <select id="rq-lang"><option>English</option><option>Chinese</option><option>Other</option></select>
-    <input type="text" id="rq-lang-other" placeholder="Language name" hidden>
-    <label for="rq-notes">Notes</label>
+    <label for="rq-type" data-i18n="reqType">Type</label>
+    <select id="rq-type">
+      <option value="brush">brush</option>
+      <option value="gradient map">gradient map</option>
+      <option value="willow pen">willow pen</option>
+      <option value="Other" data-i18n="other">Other</option>
+    </select>
+    <input type="text" id="rq-type-other" placeholder="Type name" data-i18n-ph="reqTypeOtherPh" hidden>
+    <label for="rq-lang" data-i18n="reqLang">Language</label>
+    <select id="rq-lang">
+      <option value="English" data-i18n="langEnglish">English</option>
+      <option value="Chinese" data-i18n="optChinese">Chinese</option>
+      <option value="Other" data-i18n="other">Other</option>
+    </select>
+    <input type="text" id="rq-lang-other" placeholder="Language name" data-i18n-ph="reqLangOtherPh" hidden>
+    <label for="rq-notes" data-i18n="reqNotes">Notes</label>
     <textarea id="rq-notes"></textarea>
-    <label class="req-chk"><input type="checkbox" id="rq-free"> <span>I confirm this material is free and does not require payment.</span></label>
-    <button type="button" class="req-send" id="rq-send" disabled>Send request on Telegram</button>
+    <label class="req-chk"><input type="checkbox" id="rq-free"> <span data-i18n="reqConfirm">I confirm this material is free and does not require payment.</span></label>
+    <button type="button" class="req-send" id="rq-send" data-i18n="reqSend" disabled>Send request on Telegram</button>
     <div class="req-out" id="rq-wrap" hidden>
-      <textarea id="rq-out" readonly aria-label="Your request"></textarea>
-      <button type="button" class="req-copy" id="rq-copy">Copy</button>
+      <textarea id="rq-out" readonly aria-label="Your request" data-i18n-label="reqYour"></textarea>
+      <button type="button" class="req-copy" id="rq-copy" data-i18n="copy">Copy</button>
     </div>
     <div class="req-hint" id="rq-status" hidden></div>
-    <div class="req-hint" id="rq-pre">Copies your request and opens the Telegram chat. Paste it there and press send.</div>
-    <div class="req-hint">Advanced: <a href="add.html" target="_blank" rel="noopener">build the entry yourself</a></div>
+    <div class="req-hint" id="rq-pre">
+      <div data-i18n="preA">Copies your request and opens the Telegram chat.</div>
+      <div data-i18n="preB">Paste it there and press send.</div>
+    </div>
+    <div class="req-hint"><span data-i18n="advanced">Advanced:</span> <a href="add.html" target="_blank" rel="noopener" data-i18n="buildEntry">build the entry yourself</a></div>
   </div>
 </div>
 
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
-  <button id="close" aria-label="Close">&times;</button>
+  <button id="close" aria-label="Close" data-i18n-label="close">&times;</button>
   <div class="modal-box">
     <img id="m-img" alt="">
     <div class="modal-body">
@@ -533,7 +554,7 @@
       <div id="m-links"></div>
       <p id="m-text"></p>
       <div id="m-brushes"></div>
-      <div class="modal-foot">Missing a brush? <button type="button" id="req-open2">Request</button> · <a href="https://t.me/ArtPlanetPro" target="_blank" rel="noopener">Telegram</a></div>
+      <div class="modal-foot"><span data-i18n="missing">Missing a brush?</span> <button type="button" id="req-open2" data-i18n="request">Request</button> · <a href="https://t.me/ArtPlanetPro" target="_blank" rel="noopener">Telegram</a></div>
     </div>
   </div>
 </div>
@@ -1228,8 +1249,171 @@ const SITE_NAMES = [[/mega\./, "Mega"], [/baidu\./, "Baidu"], [/drive\.google/, 
 const LINK_LINE = /^(download|source)(?: \[([^\]]+)\])?: (https?:\/\/\S+)\n?/gm;
 const BRUSH_LIST = /Brushes \((\d+)\):\n([\s\S]*)$/;
 const TELEGRAM = "https://t.me/ArtPlanetPro";
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ALPHABET = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+
+/* ---------------- Translations (the site's own words; entries stay as they are) ---------------- */
+
+const I18N = {
+  en: {
+    dateFormat: "{d} {m} {y}",
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    datesLine: "Updated {updated} · Archiving since {since}",
+    added: "Added {date}",
+    search: "Search by name, tag or description...",
+    searchLabel: "Search the gallery",
+    tagsLabel: "Filter by tag",
+    all: "All",
+    empty: "No images match your search.",
+    sort: "Sort",
+    newest: "Newest",
+    oldest: "Oldest",
+    byName: "Name (A–Z)",
+    letters: "Jump to letter",
+    language: "Language",
+    close: "Close",
+    download: "download",
+    source: "source",
+    copyLink: "⧉ Copy",
+    copiedLink: "✓ Copied",
+    copy: "Copy",
+    copied: "Copied",
+    langEnglish: "English",
+    langChinese: "中文 Chinese",
+    optChinese: "Chinese",
+    other: "Other",
+    brushes: "Brushes",
+    missing: "Missing a brush?",
+    request: "Request",
+    requestBrush: "Request a brush",
+    reqNote: "Only free brushes can be added to the archive. Paid brushes, or brushes that require payment to get, will not be added.",
+    reqName: "Brush / pack name *",
+    reqNamePh: "e.g. Watercolor Set",
+    reqLink: "Free download link *",
+    reqBrushes: "Brush names inside (one per line)",
+    reqType: "Type",
+    reqTypeOtherPh: "Type name",
+    reqLang: "Language",
+    reqLangOtherPh: "Language name",
+    reqNotes: "Notes",
+    reqConfirm: "I confirm this material is free and does not require payment.",
+    reqSend: "Send request on Telegram",
+    reqYour: "Your request",
+    preA: "Copies your request and opens the Telegram chat.",
+    preB: "Paste it there and press send.",
+    doneA: "Request copied.",
+    doneB: "Paste it into the Telegram chat and press send.",
+    failA: "Copy the text above,",
+    failB: "then paste it into the Telegram chat and press send.",
+    advanced: "Advanced:",
+    buildEntry: "build the entry yourself"
+  },
+  ru: {
+    dateFormat: "{d} {m} {y}",
+    months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+    datesLine: "Обновлено {updated} · Ведём архив с {since}",
+    added: "Добавлено {date}",
+    search: "Поиск по названию, тегу или описанию...",
+    searchLabel: "Поиск по галерее",
+    tagsLabel: "Фильтр по тегам",
+    all: "Все",
+    empty: "По вашему запросу ничего не найдено.",
+    sort: "Сортировка",
+    newest: "Сначала новые",
+    oldest: "Сначала старые",
+    byName: "По названию (A–Z)",
+    letters: "Перейти к букве",
+    language: "Язык",
+    close: "Закрыть",
+    download: "скачать",
+    source: "источник",
+    copyLink: "⧉ Копировать",
+    copiedLink: "✓ Скопировано",
+    copy: "Копировать",
+    copied: "Скопировано",
+    langEnglish: "Английский",
+    langChinese: "中文 Китайский",
+    optChinese: "Китайский",
+    other: "Другое",
+    brushes: "Кисти",
+    missing: "Нет нужной кисти?",
+    request: "Предложить",
+    requestBrush: "Предложить кисть",
+    reqNote: "В архив добавляются только бесплатные кисти. Платные кисти, а также кисти, для получения которых нужна оплата, добавляться не будут.",
+    reqName: "Название кисти / набора *",
+    reqNamePh: "например, Watercolor Set",
+    reqLink: "Ссылка на бесплатное скачивание *",
+    reqBrushes: "Названия кистей внутри (по одной в строке)",
+    reqType: "Тип",
+    reqTypeOtherPh: "Название типа",
+    reqLang: "Язык",
+    reqLangOtherPh: "Название языка",
+    reqNotes: "Примечания",
+    reqConfirm: "Подтверждаю, что этот материал бесплатный и не требует оплаты.",
+    reqSend: "Отправить запрос в Telegram",
+    reqYour: "Ваш запрос",
+    preA: "Копирует ваш запрос и открывает чат Telegram.",
+    preB: "Вставьте его там и нажмите «Отправить».",
+    doneA: "Запрос скопирован.",
+    doneB: "Вставьте его в чат Telegram и нажмите «Отправить».",
+    failA: "Скопируйте текст выше,",
+    failB: "затем вставьте его в чат Telegram и нажмите «Отправить».",
+    advanced: "Дополнительно:",
+    buildEntry: "составить запись самостоятельно"
+  },
+  es: {
+    dateFormat: "{d} de {m} de {y}",
+    months: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+    datesLine: "Actualizado el {updated} · Archivando desde el {since}",
+    added: "Añadido el {date}",
+    search: "Buscar por nombre, etiqueta o descripción...",
+    searchLabel: "Buscar en la galería",
+    tagsLabel: "Filtrar por etiqueta",
+    all: "Todo",
+    empty: "Ninguna imagen coincide con tu búsqueda.",
+    sort: "Ordenar",
+    newest: "Más recientes",
+    oldest: "Más antiguos",
+    byName: "Nombre (A–Z)",
+    letters: "Ir a la letra",
+    language: "Idioma",
+    close: "Cerrar",
+    download: "descarga",
+    source: "fuente",
+    copyLink: "⧉ Copiar",
+    copiedLink: "✓ Copiado",
+    copy: "Copiar",
+    copied: "Copiado",
+    langEnglish: "Inglés",
+    langChinese: "中文 Chino",
+    optChinese: "Chino",
+    other: "Otro",
+    brushes: "Pinceles",
+    missing: "¿Falta un pincel?",
+    request: "Solicitar",
+    requestBrush: "Solicitar un pincel",
+    reqNote: "Solo se añaden al archivo pinceles gratuitos. No se añadirán pinceles de pago ni pinceles que exijan un pago para obtenerlos.",
+    reqName: "Nombre del pincel / paquete *",
+    reqNamePh: "p. ej., Watercolor Set",
+    reqLink: "Enlace de descarga gratuita *",
+    reqBrushes: "Nombres de los pinceles incluidos (uno por línea)",
+    reqType: "Tipo",
+    reqTypeOtherPh: "Nombre del tipo",
+    reqLang: "Idioma",
+    reqLangOtherPh: "Nombre del idioma",
+    reqNotes: "Notas",
+    reqConfirm: "Confirmo que este material es gratuito y no requiere pago.",
+    reqSend: "Enviar solicitud por Telegram",
+    reqYour: "Tu solicitud",
+    preA: "Copia tu solicitud y abre el chat de Telegram.",
+    preB: "Pégala allí y pulsa enviar.",
+    doneA: "Solicitud copiada.",
+    doneB: "Pégala en el chat de Telegram y pulsa enviar.",
+    failA: "Copia el texto de arriba,",
+    failB: "luego pégalo en el chat de Telegram y pulsa enviar.",
+    advanced: "Avanzado:",
+    buildEntry: "crea la entrada tú mismo"
+  }
+};
 
 const $ = id => document.getElementById(id);
 const gallery = $("gallery");
@@ -1242,12 +1426,17 @@ const viewerImg = $("v-img");
 const reqDialog = $("req");
 const sortBtn = $("sort-btn");
 const sortMenu = $("sort-menu");
+const langMenu = $("lang-menu");
 const letterBar = $("letters");
 const datesBar = $("dates");
+const menus = [[sortBtn, sortMenu], [$("lang-btn"), langMenu]];
+let lang = "en";
 let activeTag = null;
 let sortMode = "newest";
 let activeLetter = null;
 let lastFocused = null;
+
+const t = key => I18N[lang][key];
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -1289,11 +1478,42 @@ function tagIcon(tag) {
   return icon;
 }
 
+/* ---------------- Language ---------------- */
+
+function detectLanguage() {
+  try {
+    const saved = localStorage.getItem("lang");
+    if (I18N[saved]) return saved;
+  } catch (e) { /* storage may be blocked */ }
+  const browser = (navigator.language || "en").slice(0, 2).toLowerCase();
+  return I18N[browser] ? browser : "en";
+}
+
+function setLanguage(code, remember) {
+  lang = code;
+  if (remember) {
+    try { localStorage.setItem("lang", code); } catch (e) { /* ignore */ }
+  }
+  document.documentElement.lang = code;
+  document.querySelectorAll("[data-i18n]").forEach(node => { node.textContent = t(node.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(node => { node.placeholder = t(node.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-label]").forEach(node => {
+    const label = t(node.dataset.i18nLabel);
+    node.title = label;
+    node.setAttribute("aria-label", label);
+  });
+  langMenu.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.lang === code)));
+  closeMenus();
+  showDates();
+  buildTags();
+  render();
+}
+
 /* ---------------- Tags + search + gallery ---------------- */
 
 function buildTags() {
   const counts = new Map();
-  images.forEach(item => item.tags.forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
+  images.forEach(item => item.tags.forEach(tag => counts.set(tag, (counts.get(tag) || 0) + 1)));
 
   const addButton = (label, value, count) => {
     const button = el("button", "tag");
@@ -1309,8 +1529,8 @@ function buildTags() {
   };
 
   tagBar.replaceChildren();
-  addButton("All", null, images.length);
-  [...counts.keys()].sort().forEach(t => addButton(t, t, counts.get(t)));
+  addButton(t("all"), null, images.length);
+  [...counts.keys()].sort().forEach(tag => addButton(tag, tag, counts.get(tag)));
 }
 
 function matches(item, query) {
@@ -1322,33 +1542,38 @@ function matches(item, query) {
   return norm(query).split(/\s+/).every(word => haystack.includes(word));
 }
 
-// "2026-12-10" -> "10 December 2026"
+// "2026-12-10" -> "10 December 2026" (in the chosen language)
 function formatDate(iso) {
   const [year, month, day] = iso.split("-").map(Number);
-  return day + " " + MONTHS[month - 1] + " " + year;
+  return t("dateFormat").replace("{d}", day).replace("{m}", t("months")[month - 1]).replace("{y}", year);
 }
 
 // Shrinks the dates line until it fits on one row
 function fitDates() {
   let size = 12;
+  datesBar.style.whiteSpace = "";
   datesBar.style.fontSize = size + "px";
   while (datesBar.scrollWidth > datesBar.clientWidth && size > 6) {
     size -= 0.5;
     datesBar.style.fontSize = size + "px";
   }
+  // still too wide even at the smallest size: let it wrap instead of being cut off
+  if (datesBar.scrollWidth > datesBar.clientWidth) datesBar.style.whiteSpace = "normal";
 }
 
 function showDates() {
   const dates = images.map(item => item.added).filter(Boolean).sort();
   datesBar.hidden = dates.length === 0;
   if (dates.length === 0) return;
-  datesBar.textContent = "Updated " + formatDate(dates[dates.length - 1]) + " \u00b7 Archiving since " + formatDate(dates[0]);
+  datesBar.textContent = t("datesLine")
+    .replace("{updated}", formatDate(dates[dates.length - 1]))
+    .replace("{since}", formatDate(dates[0]));
   fitDates();
 }
 
 // "A".."Z" for titles starting with a Latin letter, otherwise "#"
 function firstLetter(title) {
-  const plain = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  const plain = title.normalize("NFKD").replace(/[̀-ͯ]/g, "");
   const first = plain.match(/[\p{L}\p{N}]/u);
   return first && /[a-z]/i.test(first[0]) ? first[0].toUpperCase() : "#";
 }
@@ -1406,11 +1631,13 @@ function render() {
   });
 }
 
-/* ---------------- Sort menu ---------------- */
+/* ---------------- Sort + language menus ---------------- */
 
-function closeSortMenu() {
-  sortMenu.hidden = true;
-  sortBtn.setAttribute("aria-expanded", "false");
+function closeMenus() {
+  menus.forEach(([button, menu]) => {
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+  });
 }
 
 function setSort(mode) {
@@ -1418,17 +1645,22 @@ function setSort(mode) {
   if (mode !== "name") activeLetter = null;
   sortMenu.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.sort === mode)));
   sortBtn.classList.toggle("on", mode !== "newest");
-  closeSortMenu();
+  closeMenus();
   render();
 }
 
-sortBtn.addEventListener("click", () => {
-  sortMenu.hidden = !sortMenu.hidden;
-  sortBtn.setAttribute("aria-expanded", String(!sortMenu.hidden));
+menus.forEach(([button, menu]) => {
+  button.addEventListener("click", () => {
+    const opening = menu.hidden;
+    closeMenus();
+    menu.hidden = !opening;
+    button.setAttribute("aria-expanded", String(opening));
+  });
 });
 sortMenu.querySelectorAll("button").forEach(b => b.addEventListener("click", () => setSort(b.dataset.sort)));
+langMenu.querySelectorAll("button").forEach(b => b.addEventListener("click", () => setLanguage(b.dataset.lang, true)));
 document.addEventListener("click", e => {
-  if (!sortMenu.hidden && !sortMenu.contains(e.target) && !sortBtn.contains(e.target)) closeSortMenu();
+  if (!menus.some(([button, menu]) => button.contains(e.target) || menu.contains(e.target))) closeMenus();
 });
 
 /* ---------------- Popup ---------------- */
@@ -1436,8 +1668,8 @@ document.addEventListener("click", e => {
 // Splits an entry's text into link lines, the plain text and the brush list
 function parseText(text) {
   const links = [];
-  let rest = text.replace(LINK_LINE, (_, kind, lang, url) => {
-    links.push({ kind, lang, url });
+  let rest = text.replace(LINK_LINE, (_, kind, linkLang, url) => {
+    links.push({ kind, lang: linkLang, url });
     return "";
   });
   let brushes = null;
@@ -1459,23 +1691,25 @@ function siteName(url) {
   }
 }
 
-function makeLinkBox({ kind, lang, url }) {
-  const language = lang || DEFAULT_LANG[kind];
+function makeLinkBox({ kind, lang: linkLang, url }) {
+  const language = linkLang || DEFAULT_LANG[kind];
   const isChinese = /^(zh|chinese|中文)/i.test(language);
+  const isEnglish = /^(en|english)/i.test(language);
 
   const link = el("a", "", url);
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener";
 
-  const copy = el("button", "", "⧉ Copy");
+  const copy = el("button", "", t("copyLink"));
   copy.type = "button";
   copy.addEventListener("click", async () => {
-    if (await copyText(url)) flash(copy, "✓ Copied", "⧉ Copy");
+    if (await copyText(url)) flash(copy, t("copiedLink"), t("copyLink"));
   });
 
+  const pill = isChinese ? t("langChinese") : isEnglish ? t("langEnglish") : language;
   const head = el("div", "lbox-head");
-  head.append(el("span", "", kind), el("span", "lbox-pill" + (isChinese ? " zh" : ""), isChinese ? "中文 Chinese" : language));
+  head.append(el("span", "", t(kind)), el("span", "lbox-pill" + (isChinese ? " zh" : ""), pill));
   const body = el("div", "lbox-body");
   body.appendChild(link);
   const foot = el("div", "lbox-foot");
@@ -1490,7 +1724,7 @@ function makeBrushList({ count, names }) {
   const list = el("ol", "brush-list");
   names.forEach(name => list.appendChild(el("li", "", name)));
   const wrap = el("div");
-  wrap.append(el("div", "brush-head", "Brushes (" + count + ")"), list);
+  wrap.append(el("div", "brush-head", t("brushes") + " (" + count + ")"), list);
   return wrap;
 }
 
@@ -1517,7 +1751,7 @@ function openModal(item) {
   $("m-img").src = item.img;
   $("m-img").alt = item.title;
   $("m-title").textContent = item.title;
-  $("m-date").textContent = item.added ? "Added " + formatDate(item.added) : "";
+  $("m-date").textContent = item.added ? t("added").replace("{date}", formatDate(item.added)) : "";
   $("m-date").hidden = !item.added;
   $("m-tags").replaceChildren(...item.tags.map(tag => {
     const chip = el("span");
@@ -1584,6 +1818,7 @@ function requestIsReady() {
     && $("rq-free").checked;
 }
 
+// The message sent to Telegram is always in English, whatever language the page is in
 function sendRequest() {
   if (!requestIsReady()) return;
   const message = [
@@ -1606,9 +1841,7 @@ function sendRequest() {
   window.open(TELEGRAM + "/1", "_blank", "noopener");
   copied.then(ok => {
     if (!ok) $("rq-out").select();
-    $("rq-status").textContent = ok
-      ? "Request copied. Paste it into the Telegram chat and press send."
-      : "Copy the text above, then paste it into the Telegram chat and press send.";
+    $("rq-status").replaceChildren(el("div", "", t(ok ? "doneA" : "failA")), el("div", "", t(ok ? "doneB" : "failB")));
   });
 }
 
@@ -1624,7 +1857,7 @@ $("req-close").addEventListener("click", closeRequest);
 reqDialog.addEventListener("click", e => { if (e.target === reqDialog) closeRequest(); });
 $("rq-send").addEventListener("click", sendRequest);
 $("rq-copy").addEventListener("click", async () => {
-  if (await copyText($("rq-out").value)) flash($("rq-copy"), "Copied", "Copy");
+  if (await copyText($("rq-out").value)) flash($("rq-copy"), t("copied"), t("copy"));
   else $("rq-out").select();
 });
 
@@ -1635,16 +1868,15 @@ modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
 searchBox.addEventListener("input", render);
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if (!sortMenu.hidden) closeSortMenu();
+  if (menus.some(([, menu]) => !menu.hidden)) closeMenus();
   else if (viewer.classList.contains("open")) closeViewer();
   else if (reqDialog.classList.contains("open")) closeRequest();
   else if (modal.classList.contains("open")) closeModal();
 });
 
 window.addEventListener("resize", fitDates);
-showDates();
-buildTags();
 setSort("newest");
+setLanguage(detectLanguage(), false);
 </script>
 </body>
 </html>
