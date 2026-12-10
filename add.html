@@ -86,6 +86,7 @@
     background: var(--panel);
     border: 1px solid var(--border);
   }
+  .back { display: inline-block; margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .top h2 { margin: 0; }
   .top select { width: auto; }
@@ -94,6 +95,7 @@
 </head>
 <body>
 
+<a class="back" href="index.html" data-i18n="back">← Back to gallery</a>
 <div class="top">
   <h2 data-i18n="title">Entry builder</h2>
   <select id="ui-lang" aria-label="Language" data-i18n-label="language">
@@ -167,6 +169,7 @@
 const I18N = {
   en: {
     title: "Entry builder",
+    back: "← Back to gallery",
     language: "Language",
     intro: "Fill in the fields, build the entry, then copy it and send it on Telegram with your request. The site owner pastes it into the gallery.",
     note: "Free brushes only. Paid brushes, or brushes that require payment to get, will not be added.",
@@ -200,6 +203,7 @@ const I18N = {
   },
   ru: {
     title: "Конструктор записей",
+    back: "← Назад в галерею",
     language: "Язык",
     intro: "Заполните поля, составьте запись, затем скопируйте её и отправьте в Telegram вместе со своим запросом. Владелец сайта добавит её в галерею.",
     note: "Только бесплатные кисти. Платные кисти, а также кисти, для получения которых нужна оплата, добавляться не будут.",
@@ -233,6 +237,7 @@ const I18N = {
   },
   es: {
     title: "Generador de entradas",
+    back: "← Volver a la galería",
     language: "Idioma",
     intro: "Rellena los campos, crea la entrada, cópiala y envíala por Telegram con tu solicitud. El dueño del sitio la añadirá a la galería.",
     note: "Solo pinceles gratuitos. No se añadirán pinceles de pago ni pinceles que exijan un pago para obtenerlos.",
