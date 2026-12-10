@@ -74,7 +74,7 @@
   .tag:hover { border-color: var(--accent); }
   .tag.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   .tag-icon { width: 16px; height: 16px; object-fit: contain; }
-  .tag-count { font-size: 0.75rem; color: var(--muted); }
+  .tag-count { margin-left: 6px; font-size: 0.75rem; color: var(--muted); }
   .tag.active .tag-count { color: rgba(255, 255, 255, 0.8); }
 
   .actions {
@@ -345,7 +345,9 @@
     align-items: flex-start;
     margin-top: 14px;
     font-size: 0.82rem;
+    line-height: 1.4;
   }
+  .req-chk input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; }
   .req-send {
     display: block;
     width: 100%;
@@ -1019,12 +1021,6 @@ const images = [
     "tags": ["brush"],
     "text": "download: https://mega.nz/file/IBsnhQ4b#nu77oucHg0AqyFzz1QDygBSxhG1KD5-G2zklw7_2vBg\nsource: https://pan.baidu.com/s/1JRJPuSIec7deT-ObDNpBTA?pwd=9phn\n\nBrushes (10):\nCompact ˢʰᵉⁿᶻⁱ\nSoft ˢʰᵉⁿᶻⁱ\nHard ˢʰᵉⁿᶻⁱ\nSoft Round ˢʰᵉⁿᶻⁱ\nHard Round ˢʰᵉⁿᶻⁱ\nWorn ˢʰᵉⁿᶻⁱ\nCrackle ˢʰᵉⁿᶻⁱ\nAbout to Rain ˢʰᵉⁿᶻⁱ\nMissed Trace ˢʰᵉⁿᶻⁱ\nPond Fish ˢʰᵉⁿᶻⁱ"
   },
-    {
-    "img": "Shape-Breaking Brush.JPG",
-    "title": "Shape-Breaking Brush",
-    "tags": ["brush"],
-    "text": "download: https://mega.nz/file/4BcyxahJ#3U1Bb8Uau2Rfq4fNB5ClEsoMRTeXEip0d5BtCW9RMvc\nsource: https://pan.baidu.com/s/1O26q3I5jEZ0mbP3cFZ2G6Q?pwd=4444\n\nBrushes (16):\nShape-Breaking Brush 1\nShape-Breaking Brush 2\nShape-Breaking Brush 3\nShape-Breaking Brush 4\nShape-Breaking Brush 5\nShape-Breaking Brush 6\nShape-Breaking Brush 7\nShape-Breaking Brush 8\nShape-Breaking Brush 9\nShape-Breaking Brush 10\nShape-Breaking Brush 11\nShape-Breaking Brush 12\nShape-Breaking Brush 13\nShape-Breaking Brush 14\nShape-Breaking Brush 15\nShape-Breaking Brush 16"
-  },
   {
     "img": "Tin Box Two Brushes.JPG",
     "title": "Tin Box Two Brushes",
@@ -1105,7 +1101,9 @@ function buildTags() {
     button.dataset.value = value === null ? "" : value;
     const icon = value === null ? null : tagIcon(value);
     if (icon) button.appendChild(icon);
-    button.append(el("span", "tag-label", label), el("span", "tag-count", count));
+    const text = el("span", "", label);
+    text.appendChild(el("span", "tag-count", count));
+    button.appendChild(text);
     button.addEventListener("click", () => {
       activeTag = activeTag === value ? null : value;
       render();
