@@ -62,7 +62,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 14px;
+    padding: 6px 8px 6px 14px;
     font-size: 0.9rem;
     color: var(--text);
     background: var(--panel);
@@ -74,8 +74,21 @@
   .tag:hover { border-color: var(--accent); }
   .tag.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   .tag-icon { width: 16px; height: 16px; object-fit: contain; }
-  .tag-count { margin-left: 6px; font-size: 0.75rem; color: var(--muted); }
-  .tag.active .tag-count { color: rgba(255, 255, 255, 0.8); }
+  .tag-count {
+    min-width: 22px;
+    padding: 0 6px;
+    font-size: 0.75rem;
+    line-height: 20px;
+    text-align: center;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+  }
+  .tag.active .tag-count { color: #fff; background: rgba(255, 255, 255, 0.22); }
+  /* Center the digits by their height, whatever the font's spacing is */
+  @supports (text-box: trim-both cap alphabetic) {
+    .tag-count { padding: 0.48em 6px; line-height: 1; text-box: trim-both cap alphabetic; }
+  }
 
   .actions {
     flex: none;
@@ -1101,9 +1114,7 @@ function buildTags() {
     button.dataset.value = value === null ? "" : value;
     const icon = value === null ? null : tagIcon(value);
     if (icon) button.appendChild(icon);
-    const text = el("span", "", label);
-    text.appendChild(el("span", "tag-count", count));
-    button.appendChild(text);
+    button.append(el("span", "", label), el("span", "tag-count", count));
     button.addEventListener("click", () => {
       activeTag = activeTag === value ? null : value;
       render();
