@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brush Set Editor</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --color-group: #7b4fd6;
+      --color-sub: #d9820f;
+      --color-brush: #2f9e6e;
+      --color-danger: #c9343a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font: 15px system-ui, -apple-system, sans-serif;
+      max-width: 560px;
+      margin: auto;
+      padding: 10px 12px;
+      text-align: center;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.empty-state { justify-content: center; }
+    body.empty-state header { flex-direction: column; text-align: center; gap: 14px; margin-bottom: 14px; }
+    body.empty-state .file-wrap { flex-direction: column; gap: 8px; }
+    body.empty-state #pick { padding: 10px 22px; font-size: 15px; }
+    body.empty-state #fname { max-width: 100%; }
+
+    [hidden] { display: none !important; }
+    input, button { font: inherit; padding: 7px 10px; }
+
+    header {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    .title-wrap { min-width: 0; }
+    .title-wrap h2 { margin: 0; font-size: 18px; line-height: 1.2; }
+    .title-wrap small { display: block; font-size: 12px; opacity: 0.7; }
+
+    .file-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    #pick {
+      flex: none; display: inline-block;
+      border: 1px solid #8885; border-radius: 999px;
+      background: #8881; padding: 6px 14px;
+      font-size: 13px; cursor: pointer;
+    }
+
+    #fname {
+      margin: 0; font-size: 13px; opacity: 0.8;
+      max-width: 80px;
+      white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Custom Language Dropdown Styles */
+    .lang-wrapper { position: relative; display: inline-block; flex-shrink: 0; }
+    .lang-dropdown {
+      position: absolute; top: calc(100% + 4px); right: 0; z-index: 100; min-width: 170px; padding: 6px;
+      background: light-dark(#fff, #2b2a30); border: 1px solid light-dark(#ddd, #2c2c34);
+      border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); text-align: left;
+    }
+    .lang-option { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; font-size: 14.4px; cursor: pointer; }
+    .lang-option:hover { background: #8882; }
+    .lang-option.active { background: rgba(139, 123, 255, 0.18); }
+    .lang-option.active::after { content: "\2713"; }
+
+    #back { text-decoration: none; color: inherit; font-size: 22px; flex: none; }
+    #err { margin: 4px 0; font-size: 13px; color: #d33; }
+
+    #tools { display: contents; }
+    #top {
+      position: sticky; top: 0; z-index: 2;
+      display: flex; gap: 6px; background: Canvas; padding: 4px 0;
+    }
+    #find {
+      width: 100%; height: 36px; text-align: center;
+      border: 1px solid #8885; border-radius: 12px;
+      background: Canvas; color: inherit;
+    }
+    .round {
+      flex: none; width: 36px; height: 36px; padding: 0;
+      border: 1px solid #8885; border-radius: 999px;
+      background: #8881; color: inherit; font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .round:disabled { opacity: 0.4; cursor: default; }
+
+    /* Globe icon now inherits color like every other round button */
+    #lang-btn svg {
+      width: 18px; height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #bar { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; margin: 4px 0 6px; }
+    .chip {
+      --k: var(--color-group); --on: var(--color-group);
+      display: flex; align-items: center; gap: 5px; padding: 5px 10px;
+      border: 1px solid transparent; border-radius: 999px;
+      background: color-mix(in srgb, var(--k) 25%, transparent);
+      color: color-mix(in srgb, var(--k) 45%, CanvasText);
+      font-size: min(13px, 3.5vw); white-space: nowrap; cursor: pointer; transition: background 0.2s;
+    }
+    .chip[data-k="s"] { --k: var(--color-sub); --on: #a85d00; }
+    .chip#sel-toggle { --k: #64748b; --on: #475569; }
+    .chip[aria-pressed="true"] { background: var(--on); color: #fff; }
+    .chip em, summary em { font-style: normal; font-size: 11px; border-radius: 999px; padding: 1px 7px; }
+    .chip em { background: #8883; }
+    .chip[aria-pressed="true"] em { background: #0003; }
+
+    #batch-bar {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+      gap: 6px; margin: 4px 0 6px; padding: 6px;
+      border: 1px solid #8884; border-radius: 14px;
+      background: color-mix(in srgb, #64748b 10%, Canvas);
+    }
+    .batch-btn { padding: 5px 12px; border: 1px solid #8885; border-radius: 999px; background: Canvas; color: inherit; font-size: 12px; cursor: pointer; }
+    .batch-btn.move { background: var(--color-group); border-color: var(--color-group); color: #fff; font-weight: 600; }
+    .batch-btn.danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; font-weight: 600; }
+    .batch-btn:disabled { opacity: 0.4; cursor: default; }
+    .batch-hint { width: 100%; font-size: 11px; opacity: 0.7; margin-top: 2px; }
+
+    .list { min-height: 2px; }
+    .drag .list { min-height: 22px; }
+    .moving { opacity: 0.5; }
+    details {
+      --c: var(--color-brush); margin: 5px 0; border: 0; border-radius: 14px;
+      background: color-mix(in srgb, var(--c) 18%, Canvas); transition: box-shadow 0.15s;
+    }
+    details.g { --c: var(--color-group); }
+    details.s { --c: var(--color-sub); }
+    details.is-selected { box-shadow: inset 0 0 0 2px var(--c); }
+    summary {
+      display: grid; grid-template-columns: 44px 1fr 64px; align-items: center;
+      min-height: 40px; list-style: none; cursor: pointer;
+    }
+    body.select-mode summary { user-select: none; -webkit-user-select: none; }
+    summary.is-editing { grid-template-columns: 44px 1fr 12px; }
+    summary.is-editing .acts { display: none; }
+    summary::-webkit-details-marker, summary::after { display: none; content: none; }
+
+    .lead { display: flex; align-items: center; justify-content: flex-start; padding-left: 4px; height: 100%; }
+    summary .h {
+      width: 36px; padding: 8px 0; color: var(--c); font-size: 18px; line-height: 1;
+      cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .sel-box {
+      width: 20px; height: 20px; margin: 8px; accent-color: var(--c);
+      cursor: pointer; display: none; touch-action: none;
+    }
+    body.select-mode .h { display: none; }
+    body.select-mode .sel-box { display: inline-block; }
+    body.select-mode .lead { touch-action: none; cursor: pointer; }
+
+    summary > .mid { display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 0; padding: 3px 2px; }
+    .mid > span {
+      flex: 0 1 auto; min-width: 0; padding: 6px 2px;
+      color: color-mix(in srgb, var(--c) 45%, CanvasText);
+      font-weight: 500; line-height: 1.25; overflow-wrap: anywhere;
+    }
+    summary em { margin: 0; background: color-mix(in srgb, var(--c) 25%, transparent); }
+
+    .inline-edit {
+      flex: 1 1 auto; width: 100%; min-width: 60px; height: 32px; padding: 2px 8px;
+      font-size: 16px; text-align: center; border: 2px solid var(--c);
+      border-radius: 10px; background: Canvas; color: CanvasText; outline: none;
+    }
+
+    .acts { display: flex; justify-content: flex-end; gap: 4px; padding-right: 6px; }
+    .mid button, .acts button {
+      flex: none; width: 28px; height: 28px; padding: 6px; border: 0;
+      border-radius: 50%; background: #8882; color: inherit; cursor: pointer; touch-action: manipulation;
+    }
+    .mid button.editing-active { width: 32px; height: 32px; background: var(--c); color: #fff; }
+    .mid svg, .acts svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .acts .del { color: #ff6b70; }
+    @media (prefers-color-scheme: light) { .acts .del { color: #c62f35; } }
+
+    .body { padding: 0 6px 3px; }
+    details.b > .body { display: none; }
+
+    .addg {
+      display: block; width: 100%; margin-top: 6px; padding: 9px;
+      border: 2px dashed var(--color-group); border-radius: 12px;
+      background: #7b4fd622; color: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    #go {
+      display: block; margin: 10px auto 6px; padding: 7px 18px;
+      border: 1px solid #877ef5; border-radius: 999px;
+      background: #877ef5; color: #fff; font-size: 14px; cursor: pointer;
+    }
+    #foot { margin: 6px 0 2px; white-space: nowrap; }
+    #foot small { font-size: min(12px, calc((100vw - 24px) / 38)); opacity: 0.75; }
+
+    dialog {
+      width: min(420px, calc(100vw - 32px)); max-height: 85vh; overflow-y: auto; padding: 18px;
+      border: 1px solid #8886; border-radius: 20px;
+      background: light-dark(#fff, #1d1c21); color: CanvasText; text-align: left;
+    }
+    dialog::backdrop { background: #000a; }
+    dialog h3 { margin: 0 0 6px; }
+    dialog p { margin: 0 0 14px; opacity: 0.7; overflow-wrap: anywhere; }
+    dialog button {
+      display: block; width: 100%; margin-top: 6px; border: 1px solid #8885;
+      border-radius: 12px; background: #8882; color: inherit; cursor: pointer;
+      text-align: left; padding: 9px 12px;
+    }
+    dialog button svg { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    dialog button.center-btn { text-align: center; }
+    dialog button.sub-target { margin-left: 16px; width: calc(100% - 16px); border-left: 3px solid var(--color-sub); }
+    dialog button.group-target { border-left: 3px solid var(--color-group); font-weight: 600; }
+    dialog button.danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; text-align: center; }
+
+    #fr-dialog .fr-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+    #fr-dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; }
+    #fr-dialog input[type="text"] { padding: 8px 12px; border: 1px solid #8885; border-radius: 8px; background: Canvas; color: CanvasText; font: inherit; }
+    #fr-dialog .fr-options, #fr-dialog .fr-targets { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; }
+    #fr-dialog .fr-targets p { width: 100%; margin: 0 0 -4px 0; font-weight: 600; opacity: 1; }
+    #fr-dialog .fr-targets label, #fr-dialog .fr-options label { flex-direction: row; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; }
+    #fr-dialog .fr-actions { display: flex; gap: 8px; }
+    #fr-dialog .fr-actions button { flex: 1; margin-top: 0; }
+    #fr-status { margin: 0; font-size: 13px; min-height: 18px; font-weight: 500; }
+  </style>
+</head>
+<body class="empty-state">
+
+  <header>
+    <a id="back" class="round" href="index.html" title="Back to gallery" aria-label="Back to gallery">‹</a>
+    <div class="title-wrap">
+      <h2 data-i18n="title">Brush Set Editor</h2>
+      <small data-i18n="subtitle">for .bru &amp; .lbru files</small>
+    </div>
+    <div class="file-wrap">
+      <input type="file" id="file" hidden>
+      <label for="file" id="pick" data-i18n="choose_file">Choose File</label>
+      <span id="fname" data-i18n="no_file">No file chosen</span>
+
+      <div class="lang-wrapper">
+        <button id="lang-btn" class="round" type="button" title="Language" aria-label="Language">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></svg>
+        </button>
+        <div id="lang-dropdown" class="lang-dropdown" hidden>
+          <div class="lang-option" data-lang="en">English</div>
+          <div class="lang-option" data-lang="ru">Русский</div>
+          <div class="lang-option" data-lang="es">Español</div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <p id="err" hidden></p>
+
+  <div id="tools" hidden>
+    <div id="top">
+      <input id="find" type="search" data-i18n-placeholder="search_placeholder" placeholder="Search brush names">
+      <button id="open-fr" class="round" aria-label="Find & Replace" title="Find & Replace">⇄</button>
+      <button id="undo" class="round" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+      <button id="redo" class="round" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>↷</button>
+    </div>
+    <div id="bar">
+      <button class="chip" data-k="g" aria-pressed="false"><span data-i18n="groups">Groups</span><em></em></button>
+      <button class="chip" data-k="s" aria-pressed="false"><span data-i18n="subgroups">Sub-groups</span><em></em></button>
+      <button class="chip" id="sel-toggle" aria-pressed="false" data-i18n="select">Select</button>
+    </div>
+    <div id="batch-bar" hidden>
+      <button type="button" class="batch-btn" id="sel-clear" data-i18n="clear">Clear</button>
+      <button type="button" class="batch-btn move" id="batch-move" disabled>Move to… (0)</button>
+      <button type="button" class="batch-btn danger" id="batch-del" disabled>Delete (0)</button>
+      <div class="batch-hint" data-i18n="batch_hint">Tap any brush row, or slide down checkboxes to multi-select</div>
+    </div>
+  </div>
+
+  <div id="list" class="list" data-k="g"></div>
+  <button id="addg" class="addg" hidden data-i18n="new_group">+ New group</button>
+  <button id="merge" class="addg" hidden data-i18n="merge">+ Merge a file</button>
+  <input type="file" id="merge-file" hidden>
+
+  <dialog id="ask">
+    <h3></h3>
+    <p></p>
+    <div></div>
+  </dialog>
+
+  <dialog id="fr-dialog">
+    <h3 data-i18n="find_replace_title">Find and Replace</h3>
+    <div class="fr-form">
+      <label><span data-i18n="find_label">Find:</span>
+        <input type="text" id="fr-find" data-i18n-placeholder="find_placeholder" placeholder="Text to find...">
+      </label>
+      <label><span data-i18n="replace_label">Replace with:</span>
+        <input type="text" id="fr-replace" data-i18n-placeholder="replace_placeholder" placeholder="Replacement text...">
+      </label>
+      <div class="fr-options">
+        <label><input type="checkbox" id="fr-case"> <span data-i18n="case_sensitive">Case-sensitive</span></label>
+      </div>
+      <div class="fr-targets">
+        <p data-i18n="apply_to">Apply to:</p>
+        <label><input type="checkbox" id="fr-t-brush" checked> <span data-i18n="target_brush">Brush names</span></label>
+        <label><input type="checkbox" id="fr-t-group" checked> <span data-i18n="target_group">Group names</span></label>
+        <label><input type="checkbox" id="fr-t-sub" checked> <span data-i18n="target_sub">Sub-group names</span></label>
+      </div>
+      <p id="fr-status"></p>
+    </div>
+    <div class="fr-actions">
+      <button id="fr-cancel" class="center-btn" data-i18n="close">Close</button>
+      <button id="fr-replace-all" class="danger" data-i18n="replace_all">Replace All</button>
+    </div>
+  </dialog>
+
+  <button id="go" hidden data-i18n="save_copy">Save copy</button>
+
+  <p id="foot"><small data-i18n="footer_text">Works offline. Your original file is not changed. Hold ⠿ and drag to reorder.</small></p>
+
+  <script>
+    /* ==========================================================================
+       0. DOM Helper (declared ONCE, up front, before any use)
+       ========================================================================== */
+    const $ = (id) => document.getElementById(id);
+
+    /* ==========================================================================
+       1. Internationalization (i18n) System
+       ========================================================================== */
+    const translations = {
+      en: {
+        title: "Brush Set Editor", subtitle: "for .bru & .lbru files", choose_file: "Choose File", no_file: "No file chosen",
+        search_placeholder: "Search brush names", find_replace_title: "Find and Replace", find_label: "Find:", replace_label: "Replace with:",
+        find_placeholder: "Text to find...", replace_placeholder: "Replacement text...", case_sensitive: "Case-sensitive", apply_to: "Apply to:",
+        target_brush: "Brush names", target_group: "Group names", target_sub: "Sub-group names", close: "Close", replace_all: "Replace All",
+        replaced_occurrences: "Replaced {count} occurrence(s).", no_matches: "No matches found.", enter_search: "Please enter a search term.",
+        groups: "Groups", subgroups: "Sub-groups", select: "Select", clear: "Clear", move_to: "Move to… ({count})", delete: "Delete ({count})",
+        batch_hint: "Tap brushes or slide down the checkboxes to select several", new_group: "+ New group", save_copy: "Save copy",
+        footer_text: "Works offline. Your original file is not changed. Hold ⠿ and drag to reorder.", undo: "Undo", redo: "Redo",
+        add_subgroup: "Add sub-group", edit_name: "Edit name", done: "Done", delete_item: "Delete", unnamed: "(unnamed)",
+        unnamed_group: "(unnamed group)", unnamed_subgroup: "(unnamed sub-group)", delete_title: "Delete {type}?",
+        delete_subtitle: "\"{name}\"{has_brushes}", has_brushes: " contains brushes: {count}", delete_brushes_too: "Delete brushes too",
+        keep_brushes: "Keep brushes", cancel: "Cancel", cant_delete: "Can’t delete", need_group: "A file needs at least one group.",
+        need_brush: "A file needs at least one brush.", nothing_to_move: "Nothing to move", select_first: "Select one or more sub-groups or brushes first.",
+        choose_dest: "Choose a destination:", move_title: "Move {summary}", batch_delete_title: "Batch delete?",
+        batch_delete_subtitle: "Selected: {summary}. {extra}", extra_brushes: "The selected container(s) also hold {count} un-checked brush(es).",
+        delete_everything: "Delete everything (including nested brushes)", delete_containers: "Delete containers only (keep nested brushes)",
+        delete_selected: "Delete selected", ok: "OK", type_g: "group", type_s: "sub-group", type_b: "brush", n_subs: "Sub-groups: {count}", n_brushes: "Brushes: {count}", n_groups: "Groups: {count}", new_group_name: "New group", new_sub_name: "New sub-group", back: "Back to gallery", leave_title: "Unsaved changes", leave_text: "Open another file and lose your changes?", leave_ok: "Discard changes", duplicate: "Duplicate", copy_suffix: "copy", merge: "+ Merge a file", mismatch_title: "Files don’t match", mismatch_text: "“{name}” is a different kind of brush file. A merged copy might not import correctly.", merge_anyway: "Merge anyway", error_open: "Couldn’t open: {msg}"
+      },
+      es: {
+        title: "Editor de conjuntos de pinceles", subtitle: "para archivos .bru y .lbru", choose_file: "Elegir archivo", no_file: "Ningún archivo elegido",
+        search_placeholder: "Buscar por nombre de pincel", find_replace_title: "Buscar y reemplazar", find_label: "Buscar:", replace_label: "Reemplazar con:",
+        find_placeholder: "Texto a buscar...", replace_placeholder: "Texto de reemplazo...", case_sensitive: "Distinguir mayúsculas", apply_to: "Aplicar a:",
+        target_brush: "Nombres de pinceles", target_group: "Nombres de grupos", target_sub: "Nombres de subgrupos", close: "Cerrar", replace_all: "Reemplazar todo",
+        replaced_occurrences: "Coincidencias reemplazadas: {count}", no_matches: "No se encontraron coincidencias.", enter_search: "Por favor, ingrese un término de búsqueda.",
+        groups: "Grupos", subgroups: "Subgrupos", select: "Seleccionar", clear: "Limpiar", move_to: "Mover a… ({count})", delete: "Eliminar ({count})",
+        batch_hint: "Toque un pincel o deslice por las casillas para seleccionar varios", new_group: "+ Nuevo grupo", save_copy: "Guardar copia",
+        footer_text: "Funciona sin conexión. El archivo original no cambia. Mantenga pulsado ⠿ y arrastre para reordenar.", undo: "Deshacer", redo: "Rehacer",
+        add_subgroup: "Añadir subgrupo", edit_name: "Editar nombre", done: "Listo", delete_item: "Eliminar", unnamed: "(sin nombre)",
+        unnamed_group: "(grupo sin nombre)", unnamed_subgroup: "(subgrupo sin nombre)", delete_title: "¿Eliminar {type}?",
+        delete_subtitle: "\"{name}\"{has_brushes}", has_brushes: " (pinceles dentro: {count})", delete_brushes_too: "Eliminar también los pinceles",
+        keep_brushes: "Mantener pinceles", cancel: "Cancelar", cant_delete: "No se puede eliminar", need_group: "El archivo necesita al menos un grupo.",
+        need_brush: "El archivo necesita al menos un pincel.", nothing_to_move: "Nada que mover", select_first: "Primero seleccione subgrupos o pinceles.",
+        choose_dest: "Elija un destino:", move_title: "Mover {summary}", batch_delete_title: "¿Eliminación en lote?",
+        batch_delete_subtitle: "Seleccionado: {summary}. {extra}", extra_brushes: "Lo seleccionado también contiene pinceles no marcados: {count}.",
+        delete_everything: "Eliminar todo (incluidos los pinceles anidados)", delete_containers: "Eliminar solo contenedores (mantener pinceles)",
+        delete_selected: "Eliminar seleccionados", ok: "Aceptar", type_g: "grupo", type_s: "subgrupo", type_b: "pincel", n_subs: "Subgrupos: {count}", n_brushes: "Pinceles: {count}", n_groups: "Grupos: {count}", new_group_name: "Nuevo grupo", new_sub_name: "Nuevo subgrupo", back: "Volver a la galería", leave_title: "Cambios sin guardar", leave_text: "¿Abrir otro archivo y perder los cambios?", leave_ok: "Descartar cambios", duplicate: "Duplicar", copy_suffix: "copia", merge: "+ Combinar archivo", mismatch_title: "Los archivos no coinciden", mismatch_text: "«{name}» es otro tipo de archivo de pinceles. La copia combinada podría no importarse bien.", merge_anyway: "Combinar de todos modos", error_open: "No se pudo abrir: {msg}"
+      },
+      ru: {
+        title: "Редактор наборов кистей", subtitle: "для файлов .bru и .lbru", choose_file: "Выбрать файл", no_file: "Файл не выбран",
+        search_placeholder: "Поиск по названию кисти", find_replace_title: "Найти и заменить", find_label: "Найти:", replace_label: "Заменить на:",
+        find_placeholder: "Текст для поиска...", replace_placeholder: "Текст замены...", case_sensitive: "С учетом регистра", apply_to: "Применить к:",
+        target_brush: "Названия кистей", target_group: "Названия групп", target_sub: "Названия подгрупп", close: "Закрыть", replace_all: "Заменить все",
+        replaced_occurrences: "Заменено совпадений: {count}", no_matches: "Совпадений не найдено.", enter_search: "Введите текст для поиска.",
+        groups: "Группы", subgroups: "Подгруппы", select: "Выделить", clear: "Очистить", move_to: "Переместить в… ({count})", delete: "Удалить ({count})",
+        batch_hint: "Нажмите на кисть или проведите по флажкам, чтобы выбрать несколько", new_group: "+ Новая группа", save_copy: "Сохранить копию",
+        footer_text: "Работает офлайн. Исходный файл не меняется. Удерживайте ⠿ для перетаскивания.", undo: "Отменить", redo: "Повторить",
+        add_subgroup: "Добавить подгруппу", edit_name: "Изменить название", done: "Готово", delete_item: "Удалить", unnamed: "(без названия)",
+        unnamed_group: "(группа без названия)", unnamed_subgroup: "(подгруппа без названия)", delete_title: "Удалить {type}?",
+        delete_subtitle: "«{name}»{has_brushes}", has_brushes: " (кистей внутри: {count})", delete_brushes_too: "Удалить и кисти",
+        keep_brushes: "Оставить кисти", cancel: "Отмена", cant_delete: "Невозможно удалить", need_group: "Файл должен содержать хотя бы одну группу.",
+        need_brush: "Файл должен содержать хотя бы одну кисть.", nothing_to_move: "Нечего перемещать", select_first: "Сначала выберите подгруппы или кисти.",
+        choose_dest: "Выберите назначение:", move_title: "Переместить {summary}", batch_delete_title: "Массовое удаление?",
+        batch_delete_subtitle: "Выбрано: {summary}. {extra}", extra_brushes: "Внутри выбранного есть неотмеченные кисти: {count}.",
+        delete_everything: "Удалить всё (включая вложенные кисти)", delete_containers: "Удалить только контейнеры (сохранить кисти)",
+        delete_selected: "Удалить выбранное", ok: "ОК", type_g: "группу", type_s: "подгруппу", type_b: "кисть", n_subs: "Подгруппы: {count}", n_brushes: "Кисти: {count}", n_groups: "Группы: {count}", new_group_name: "Новая группа", new_sub_name: "Новая подгруппа", back: "Назад в галерею", leave_title: "Несохранённые изменения", leave_text: "Открыть другой файл и потерять изменения?", leave_ok: "Отменить изменения", duplicate: "Дублировать", copy_suffix: "копия", merge: "+ Объединить с файлом", mismatch_title: "Файлы не совпадают", mismatch_text: "«{name}» — другой тип файла кистей. Объединённая копия может не импортироваться.", merge_anyway: "Всё равно объединить", error_open: "Не удалось открыть: {msg}"
+      }
+    };
+
+    let currentLang = 'en';
+    try { currentLang = localStorage.getItem('lang') || 'en'; } catch (e) { /* storage blocked */ }
+    if (!translations[currentLang]) currentLang = 'en';
+
+    function t(key, params = {}) {
+      let str = translations[currentLang]?.[key] || translations.en[key] || key;
+      for (const [k, v] of Object.entries(params)) {
+        str = str.replace(`{${k}}`, v);
+      }
+      return str;
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+      });
+      updateLangDropdownUI();
+      $('back').title = $('back').ariaLabel = t('back');
+      for (const [id, key] of [['undo', 'undo'], ['redo', 'redo'], ['open-fr', 'find_replace_title']]) { $(id).title = t(key); $(id).ariaLabel = t(key); }
+      if (appState) {
+        updateBatchBar();
+        renderTree();
+      }
+    }
+
+    function updateLangDropdownUI() {
+      document.querySelectorAll('.lang-option').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.lang === currentLang);
+      });
+    }
+
+    /* Language dropdown wiring */
+    const langBtn = $('lang-btn');
+    const langDropdown = $('lang-dropdown');
+
+    langBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      langDropdown.hidden = !langDropdown.hidden;
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!langDropdown.hidden && !langDropdown.contains(e.target) && e.target !== langBtn && !langBtn.contains(e.target)) {
+        langDropdown.hidden = true;
+      }
+    });
+
+    document.querySelectorAll('.lang-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        currentLang = opt.dataset.lang;
+        try { localStorage.setItem('lang', currentLang); } catch (e) { /* storage blocked */ }
+        applyTranslations();
+        langDropdown.hidden = true;
+      });
+    });
+
+    /* ==========================================================================
+       2. Binary & Protobuf Parser / Serializer (.bru & .lbru format)
+       ========================================================================== */
+    const enc = new TextEncoder();
+    const dec = new TextDecoder('utf-8', { fatal: true });
+
+    const joinBytes = (chunks) => {
+      const total = chunks.reduce((sum, arr) => sum + arr.length, 0);
+      const out = new Uint8Array(total);
+      let offset = 0;
+      for (const arr of chunks) { out.set(arr, offset); offset += arr.length; }
+      return out;
+    };
+
+    const readU32 = (buf, offset) => new DataView(buf.buffer, buf.byteOffset).getUint32(offset);
+    const writeU32 = (buf, offset, val) => new DataView(buf.buffer, buf.byteOffset).setUint32(offset, val);
+
+    function parseProtobuf(bytes) {
+      let i = 0; const nodes = [];
+      const readVarint = () => {
+        let result = 0, multiplier = 1, byte;
+        do {
+          if (i >= bytes.length) throw Error('bad data');
+          byte = bytes[i++]; result += (byte & 127) * multiplier; multiplier *= 128;
+        } while (byte & 128);
+        return result;
+      };
+      while (i < bytes.length) {
+        const start = i; const key = readVarint();
+        const fieldNum = Math.floor(key / 8); const wireType = key % 8;
+        let val = null;
+        if (wireType === 0) readVarint();
+        else if (wireType === 1) i += 8;
+        else if (wireType === 5) i += 4;
+        else if (wireType === 2) { const len = readVarint(); val = bytes.slice(i, i + len); i += len; }
+        else throw Error('bad data');
+        if (!fieldNum || i > bytes.length) throw Error('bad data');
+        nodes.push({ f: fieldNum, raw: bytes.slice(start, i), val });
+      }
+      return nodes;
+    }
+
+    const writeVarint = (num) => {
+      const out = [];
+      while (num > 127) { out.push((num % 128) | 128); num = Math.floor(num / 128); }
+      out.push(num); return out;
+    };
+
+    function buildProtobuf(nodes) {
+      return joinBytes(nodes.map((node) => {
+        if (node.kids) node.val = buildProtobuf(node.kids);
+        else if (node.text !== undefined) node.val = enc.encode(node.text);
+        else return node.raw;
+        const header = Uint8Array.from([...writeVarint(node.f * 8 + 2), ...writeVarint(node.val.length)]);
+        return joinBytes([header, node.val]);
+      }));
+    }
+
+    function extractTextFields(nodes, isSub, out) {
+      for (const node of nodes) {
+        if (!node.val) continue;
+        if ([3, 6, 7].includes(node.f)) { node.text = dec.decode(node.val); out.push({ node, f: node.f, sub: isSub }); }
+        else if (node.f === 121 && !isSub) { node.kids = parseProtobuf(node.val); extractTextFields(node.kids, true, out); }
+      }
+      return out;
+    }
+
+    function loadBrushFile(data) {
+      const magic = String.fromCharCode(...data.slice(0, 6));
+      if (magic !== 'hsjbru' || readU32(data, 6) !== 8) throw Error('This is not a supported .bru file.');
+      const count = readU32(data, 14); const jsonOffset = readU32(data, 30); const jsonLength = readU32(data, 34);
+      const brushes = []; let pos = 100;
+      for (let k = 0; k < count; k++) {
+        const head = data.slice(pos, pos + 50); const payloadLen = readU32(head, 8);
+        const tree = parseProtobuf(data.slice(pos + 50, pos + 50 + payloadLen));
+        const end = k === count - 1 ? jsonOffset : readU32(head, 24);
+        if (end < pos + 50 + payloadLen || end > jsonOffset) throw Error('This file has a layout the editor doesn’t know yet.');
+        brushes.push({ head, tree, extra: data.slice(pos + 50 + payloadLen, end), fields: extractTextFields(tree, false, []) });
+        pos = end;
+      }
+      if (pos !== jsonOffset || jsonOffset + jsonLength !== data.length) throw Error('This file has a layout the editor doesn’t know yet.');
+      return { pre: data.slice(0, 100), brushes, meta: JSON.parse(dec.decode(data.slice(jsonOffset))) };
+    }
+
+    function saveBrushFile(stateData) {
+      const jsonBytes = enc.encode(JSON.stringify(stateData.meta));
+      let offset = 100; const parts = [];
+      stateData.brushes.forEach((brush, idx) => {
+        const payload = buildProtobuf(brush.tree); const head = brush.head.slice();
+        writeU32(head, 8, payload.length); offset += 50 + payload.length + brush.extra.length;
+        writeU32(head, 24, offset + (idx === stateData.brushes.length - 1 ? jsonBytes.length : 0));
+        parts.push(head, payload, brush.extra);
+      });
+      const pre = stateData.pre.slice();
+      writeU32(pre, 14, stateData.brushes.length); writeU32(pre, 10, offset + jsonBytes.length);
+      writeU32(pre, 30, offset); writeU32(pre, 34, jsonBytes.length);
+      return joinBytes([pre, ...parts, jsonBytes]);
+    }
+
+    function compactAndReorder(stateData) {
+      const orderedBrushes = []; const indexMap = new Map();
+      const takeBrush = (oldIndex) => {
+        if (!stateData.brushes[oldIndex] || stateData.gone?.has(oldIndex)) return null;
+        if (!indexMap.has(oldIndex)) { indexMap.set(oldIndex, orderedBrushes.length); orderedBrushes.push(stateData.brushes[oldIndex]); }
+        return indexMap.get(oldIndex);
+      };
+      const meta = JSON.parse(JSON.stringify(stateData.meta));
+      for (const group of meta.groups || []) { for (const section of group.sections || []) { section.brushes = section.brushes.map(takeBrush).filter((i) => i !== null); } }
+      stateData.brushes.forEach((_, i) => takeBrush(i));
+      return { pre: stateData.pre, brushes: orderedBrushes, meta };
+    }
+
+    /* ==========================================================================
+       3. Application State & Undo / Redo History
+       ========================================================================== */
+    let appState = null; let fileName = ''; let history = []; let historyPos = 0;
+    let selectMode = false; let lastSelectedBrushEl = null;
+    let swipeSelectActive = false; let swipeTargetState = true; const swipeVisited = new Set();
+    const openState = new WeakMap(); const editingState = new WeakSet(); const selectedItems = new Set();
+    const getBrushNameField = (brush) => brush.fields.find((f) => f.f === 3 && !f.sub);
+
+    const createSnapshot = () => ({
+      groups: appState.meta.groups.map((g) => [g, g.name, g.sections.map((c) => [c, c.name, c.brushes.slice()])]),
+      gone: [...appState.gone], names: appState.brushes.map((b) => getBrushNameField(b)?.node.text)
+    });
+    const getSignature = (snap) => JSON.stringify([snap.groups.map((g) => [g[1], g[2].map((c) => [c[1], c[2]])]), snap.gone, snap.names]);
+
+    function updateHistoryButtons() { $('undo').disabled = historyPos < 1; $('redo').disabled = historyPos >= history.length - 1; }
+    function recordHistory() {
+      const snap = createSnapshot();
+      if (history[historyPos] && getSignature(snap) === getSignature(history[historyPos])) return;
+      history = history.slice(0, historyPos + 1); history.push(snap); historyPos = history.length - 1; updateHistoryButtons();
+    }
+    function stepHistory(delta) {
+      if (!history[historyPos + delta]) return;
+      historyPos += delta; const snap = history[historyPos];
+      appState.meta.groups = snap.groups.map(([g, name, sections]) => {
+        g.name = name; g.sections = sections.map(([c, secName, brushes]) => { c.name = secName; c.brushes = brushes.slice(); return c; }); return g;
+      });
+      appState.gone = new Set(snap.gone);
+      for (let i = snap.names.length; i < appState.brushes.length; i++) appState.gone.add(i);
+      snap.names.forEach((name, idx) => { if (name !== undefined) getBrushNameField(appState.brushes[idx]).node.text = name; });
+      selectedItems.clear(); lastSelectedBrushEl = null; renderTree(); updateHistoryButtons();
+    }
+    function commitChanges() { renderTree(); recordHistory(); }
+
+    /* ==========================================================================
+       4. DOM Helpers, Cascading & Swipe/Range Selection, Batch Move & Deletion
+       ========================================================================== */
+    const createEl = (tag, parent, className, text) => {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined) el.textContent = text;
+      if (parent) parent.append(el); return el;
+    };
+    const ICONS = { copy: 'M9 9h11v11H9zM5 15H4V4h11v1', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', check: 'M5 13l4 4L19 7', add: 'M12 5v14M5 12h14', del: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+      folder: 'M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', sub: 'M7 5v7a3 3 0 0 0 3 3h8M14 11l4 4-4 4' };
+    const svgIcon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+
+    function showDialog(title, message, options) {
+      const dialog = $('ask'); const btnBox = dialog.querySelector('div');
+      dialog.querySelector('h3').textContent = title; dialog.querySelector('p').textContent = message; btnBox.textContent = '';
+      return new Promise((resolve) => {
+        for (const [label, value, cls] of options) {
+          const btn = createEl('button', btnBox, cls, label);
+          const icon = cls === 'group-target' ? ICONS.folder : cls === 'sub-target' ? ICONS.sub : null;
+          if (icon) btn.insertAdjacentHTML('afterbegin', svgIcon(icon));
+          btn.onclick = () => { dialog.close(); resolve(value); };
+        }
+        dialog.oncancel = () => resolve(''); dialog.showModal();
+      });
+    }
+
+    function setItemSelection(kind, key, checked) {
+      if (checked) selectedItems.add(key); else selectedItems.delete(key);
+      if (kind === 'g') {
+        for (const c of key.sections) {
+          if (c.name !== null) { if (checked) selectedItems.add(c); else selectedItems.delete(c); }
+          for (const id of c.brushes) { const brush = appState.brushes[id]; if (brush) { if (checked) selectedItems.add(brush); else selectedItems.delete(brush); } }
+        }
+      } else if (kind === 's') {
+        for (const id of key.brushes) { const brush = appState.brushes[id]; if (brush) { if (checked) selectedItems.add(brush); else selectedItems.delete(brush); } }
+      }
+      if (kind === 'b' || kind === 's') {
+        for (const g of appState?.meta.groups || []) {
+          const gNamedSecs = g.sections.filter((c) => c.name !== null);
+          const gDirectBrushes = g.sections.filter((c) => c.name === null).flatMap((c) => c.brushes.map((id) => appState.brushes[id]).filter(Boolean));
+          if (kind === 'b') {
+            for (const c of gNamedSecs) {
+              const cBrushes = c.brushes.map((id) => appState.brushes[id]).filter(Boolean);
+              if (cBrushes.length > 0) { if (cBrushes.every((b) => selectedItems.has(b))) selectedItems.add(c); else selectedItems.delete(c); }
+            }
+          }
+          const gDirectChildren = [...gNamedSecs, ...gDirectBrushes];
+          if (gDirectChildren.length > 0) { if (gDirectChildren.every((item) => selectedItems.has(item))) selectedItems.add(g); else selectedItems.delete(g); }
+        }
+      }
+      syncSelectionCheckboxes(); updateBatchBar();
+    }
+
+    function syncSelectionCheckboxes() {
+      for (const kind of ['b', 's', 'g']) {
+        document.querySelectorAll(`details.${kind}`).forEach((details) => {
+          const cb = details.querySelector(':scope > summary .sel-box'); if (!cb) return;
+          const isChecked = selectedItems.has(details.key); cb.checked = isChecked;
+          details.classList.toggle('is-selected', selectMode && isChecked);
+          if (!isChecked && (kind === 's' || kind === 'g')) {
+            const childBoxes = [...details.querySelectorAll(':scope > .body .sel-box')];
+            cb.indeterminate = childBoxes.some((childCb) => childCb.checked || childCb.indeterminate);
+          } else { cb.indeterminate = false; }
+        });
+      }
+    }
+
+    function updateBatchBar() {
+      const validKeys = new Set();
+      for (const g of appState?.meta.groups || []) {
+        validKeys.add(g);
+        for (const c of g.sections) {
+          if (c.name !== null) validKeys.add(c);
+          for (const id of c.brushes) { if (appState.brushes[id]) validKeys.add(appState.brushes[id]); }
+        }
+      }
+      for (const item of selectedItems) { if (!validKeys.has(item)) selectedItems.delete(item); }
+      const count = selectedItems.size;
+      const delBtn = $('batch-del'); const moveBtn = $('batch-move');
+      delBtn.textContent = t('delete', {count}); moveBtn.textContent = t('move_to', {count});
+      delBtn.disabled = count === 0;
+      let hasMovable = false;
+      for (const g of appState?.meta.groups || []) {
+        for (const c of g.sections) {
+          if (c.name !== null && selectedItems.has(c)) hasMovable = true;
+          for (const id of c.brushes) { if (selectedItems.has(appState.brushes[id])) hasMovable = true; }
+        }
+      }
+      moveBtn.disabled = !hasMovable;
+    }
+
+    function toggleSelectMode(forceState) {
+      selectMode = forceState !== undefined ? forceState : !selectMode;
+      document.body.classList.toggle('select-mode', selectMode);
+      $('sel-toggle').setAttribute('aria-pressed', selectMode);
+      $('batch-bar').hidden = !selectMode; lastSelectedBrushEl = null;
+      if (!selectMode) {
+        selectedItems.clear();
+        document.querySelectorAll('details').forEach((d) => d.classList.remove('is-selected'));
+        document.querySelectorAll('.sel-box').forEach((cb) => { cb.checked = false; cb.indeterminate = false; });
+      }
+      updateBatchBar();
+    }
+
+    function beginSwipeSelect(detailsEl) {
+      const kind = detailsEl.classList.contains('g') ? 'g' : detailsEl.classList.contains('s') ? 's' : 'b';
+      const cb = detailsEl.querySelector(':scope > summary .sel-box');
+      const currentlySelected = selectedItems.has(detailsEl.key) && !cb?.indeterminate;
+      swipeTargetState = !currentlySelected; swipeSelectActive = true; swipeVisited.clear(); swipeVisited.add(detailsEl);
+      setItemSelection(kind, detailsEl.key, swipeTargetState);
+    }
+
+    addEventListener('pointermove', (ev) => {
+      if (!swipeSelectActive) return; const y = ev.clientY;
+      if (y < 120) scrollBy(0, -12); else if (y > innerHeight - 60) scrollBy(0, 12);
+      const el = document.elementFromPoint(ev.clientX, y);
+      const detailsEl = el?.closest('details:not([hidden])');
+      if (detailsEl && !swipeVisited.has(detailsEl)) {
+        swipeVisited.add(detailsEl);
+        const kind = detailsEl.classList.contains('g') ? 'g' : detailsEl.classList.contains('s') ? 's' : 'b';
+        setItemSelection(kind, detailsEl.key, swipeTargetState);
+      }
+    });
+    const endSwipeSelect = () => { if (!swipeSelectActive) return; swipeSelectActive = false; swipeVisited.clear(); };
+    addEventListener('pointerup', endSwipeSelect); addEventListener('pointercancel', endSwipeSelect);
+
+    async function moveBatch() {
+      if (!selectedItems.size) return; const groups = appState.meta.groups;
+      const selectedSections = []; const selectedBrushIds = []; const selectedSectionSet = new Set();
+      for (const g of groups) {
+        for (const c of g.sections) {
+          if (c.name !== null && selectedItems.has(c)) { selectedSections.push({ group: g, section: c }); selectedSectionSet.add(c); }
+          else { for (const id of c.brushes) { if (selectedItems.has(appState.brushes[id])) selectedBrushIds.push(id); } }
+        }
+      }
+      if (!selectedSections.length && !selectedBrushIds.length) {
+        return showDialog(t('nothing_to_move'), t('select_first'), [[t('ok'), '', 'center-btn']]);
+      }
+      const options = [];
+      for (const g of groups) {
+        const gLabel = g.name || t('unnamed_group');
+        options.push([gLabel, { type: 'group', group: g }, 'group-target']);
+        if (!selectedSections.length) {
+          for (const c of g.sections) { if (c.name !== null) options.push([c.name || t('unnamed_subgroup'), { type: 'section', group: g, section: c }, 'sub-target']); }
+        }
+      }
+      options.push([t('cancel'), '', 'center-btn']);
+      const summary = [];
+      if (selectedSections.length) summary.push(t('n_subs', {count: selectedSections.length}));
+      if (selectedBrushIds.length) summary.push(t('n_brushes', {count: selectedBrushIds.length}));
+      const target = await showDialog(t('move_title', {summary: summary.join(', ')}), t('choose_dest'), options);
+      if (!target) return;
+      if (selectedSections.length && target.type === 'group') {
+        for (const { group, section } of selectedSections) {
+          if (group === target.group) continue;
+          group.sections = group.sections.filter((c) => c !== section);
+          const ungroupedIdx = target.group.sections.findIndex((c) => c.name === null);
+          target.group.sections.splice(ungroupedIdx < 0 ? target.group.sections.length : ungroupedIdx, 0, section);
+        }
+        openState.set(target.group, true);
+      }
+      if (selectedBrushIds.length) {
+        const brushSet = new Set(selectedBrushIds);
+        for (const g of groups) { for (const c of g.sections) { if (!selectedSectionSet.has(c)) c.brushes = c.brushes.filter((id) => !brushSet.has(id)); } }
+        if (target.type === 'section') { target.section.brushes.push(...selectedBrushIds); openState.set(target.group, true); openState.set(target.section, true); }
+        else {
+          let ungrouped = target.group.sections.find((c) => c.name === null);
+          if (!ungrouped) { ungrouped = { name: null, brushes: [] }; target.group.sections.push(ungrouped); }
+          ungrouped.brushes.push(...selectedBrushIds); openState.set(target.group, true);
+        }
+      }
+      selectedItems.clear(); commitChanges();
+    }
+
+    async function deleteItem(kind, key) {
+      const groups = appState.meta.groups; const remainingCount = appState.brushes.length - appState.gone.size;
+      const sections = kind === 'g' ? key.sections : kind === 's' ? [key] : [];
+      const brushIds = kind === 'b' ? [appState.brushes.indexOf(key)] : sections.flatMap((c) => c.brushes);
+      const labelMap = { g: t('type_g'), s: t('type_s'), b: t('type_b') };
+      const itemName = kind === 'b' ? getBrushNameField(key).node.text : key.name || t('unnamed');
+      const notify = (msg) => showDialog(t('cant_delete'), msg, [[t('ok'), '', 'center-btn']]);
+      if (kind === 'g' && groups.length < 2) return notify(t('need_group'));
+      const actions = kind !== 'b' && brushIds.length ? [[t('delete_brushes_too'), 'all', 'danger'], [t('keep_brushes'), 'keep', 'center-btn']] : [[t('delete_item'), 'all', 'danger']];
+      const hasBrushesText = brushIds.length ? t('has_brushes', {count: brushIds.length}) : '';
+      const subtitle = t('delete_subtitle', {name: itemName, has_brushes: hasBrushesText});
+      const choice = await showDialog(t('delete_title', {type: labelMap[kind]}), subtitle, [...actions, [t('cancel'), '', 'center-btn']]);
+      if (!choice) return;
+      if (choice === 'all' && brushIds.length >= remainingCount) return notify(t('need_brush'));
+      const fallbackGroup = choice === 'keep' ? (kind === 'g' ? groups.find((g) => g !== key) : groups.find((g) => g.sections.includes(key))) : null;
+      for (const g of groups) { for (const c of g.sections) { c.brushes = c.brushes.filter((id) => !brushIds.includes(id)); } }
+      if (kind === 'g') appState.meta.groups = groups.filter((g) => g !== key);
+      if (kind === 's') { for (const g of groups) g.sections = g.sections.filter((c) => c !== key); }
+      if (fallbackGroup) {
+        let ungrouped = fallbackGroup.sections.find((c) => c.name === null);
+        if (!ungrouped) { ungrouped = { name: null, brushes: [] }; fallbackGroup.sections.push(ungrouped); }
+        ungrouped.brushes.push(...brushIds);
+      } else { brushIds.forEach((id) => appState.gone.add(id)); }
+      commitChanges();
+    }
+
+    async function deleteBatch() {
+      if (!selectedItems.size) return;
+      const groups = appState.meta.groups; const remainingCount = appState.brushes.length - appState.gone.size;
+      const notify = (msg) => showDialog(t('cant_delete'), msg, [[t('ok'), '', 'center-btn']]);
+      const delGroups = new Set(); const delSections = new Set(); const directBrushIds = new Set(); const nestedBrushIds = new Set();
+      for (const g of groups) {
+        if (selectedItems.has(g)) { delGroups.add(g); for (const c of g.sections) { c.brushes.forEach((id) => nestedBrushIds.add(id)); } }
+        else {
+          for (const c of g.sections) {
+            if (c.name !== null && selectedItems.has(c)) { delSections.add(c); c.brushes.forEach((id) => nestedBrushIds.add(id)); }
+            else { for (const id of c.brushes) { if (selectedItems.has(appState.brushes[id])) directBrushIds.add(id); } }
+          }
+        }
+      }
+      if (delGroups.size >= groups.length) return notify(t('need_group'));
+      const containerOnlyBrushIds = [...nestedBrushIds].filter((id) => !directBrushIds.has(id));
+      const allTargetBrushIds = new Set([...directBrushIds, ...nestedBrushIds]);
+      const summaryParts = [];
+      if (delGroups.size) summaryParts.push(t('n_groups', {count: delGroups.size}));
+      if (delSections.size) summaryParts.push(t('n_subs', {count: delSections.size}));
+      if (allTargetBrushIds.size) summaryParts.push(t('n_brushes', {count: allTargetBrushIds.size}));
+      let subtitle = t('batch_delete_subtitle', {summary: summaryParts.join(', '), extra: ''});
+      if (containerOnlyBrushIds.length) {
+        subtitle = t('batch_delete_subtitle', {summary: summaryParts.join(', '), extra: t('extra_brushes', {count: containerOnlyBrushIds.length})});
+      }
+      const actions = containerOnlyBrushIds.length
+        ? [[t('delete_everything'), 'all', 'danger'], [t('delete_containers'), 'keep', 'center-btn']]
+        : [[t('delete_selected'), 'all', 'danger']];
+      const choice = await showDialog(t('batch_delete_title'), subtitle, [...actions, [t('cancel'), '', 'center-btn']]);
+      if (!choice) return;
+      const brushesToRemove = choice === 'all' ? allTargetBrushIds : directBrushIds;
+      if (brushesToRemove.size >= remainingCount) return notify(t('need_brush'));
+      for (const g of groups) { for (const c of g.sections) { c.brushes = c.brushes.filter((id) => !brushesToRemove.has(id)); } }
+      brushesToRemove.forEach((id) => appState.gone.add(id));
+      if (choice === 'keep' && containerOnlyBrushIds.length) {
+        const survivingGroup = groups.find((g) => !delGroups.has(g));
+        for (const g of groups) {
+          if (delGroups.has(g)) {
+            const rescued = g.sections.flatMap((c) => c.brushes);
+            if (rescued.length && survivingGroup) {
+              let ungrouped = survivingGroup.sections.find((c) => c.name === null);
+              if (!ungrouped) { ungrouped = { name: null, brushes: [] }; survivingGroup.sections.push(ungrouped); }
+              ungrouped.brushes.push(...rescued);
+            }
+          } else {
+            for (const c of g.sections) {
+              if (delSections.has(c) && c.brushes.length) {
+                let ungrouped = g.sections.find((sec) => sec.name === null);
+                if (!ungrouped) { ungrouped = { name: null, brushes: [] }; g.sections.push(ungrouped); }
+                ungrouped.brushes.push(...c.brushes);
+              }
+            }
+          }
+        }
+      }
+      appState.meta.groups = groups.filter((g) => !delGroups.has(g));
+      for (const g of appState.meta.groups) { g.sections = g.sections.filter((c) => !delSections.has(c)); }
+      selectedItems.clear(); commitChanges();
+    }
+
+    // Copies a brush and gives it its own ID (same length as the original)
+    function cloneBrush(brush) {
+      const tree = parseProtobuf(buildProtobuf(brush.tree));
+      const fields = extractTextFields(tree, false, []);
+      const idNode = tree.find((n) => n.f === 1 && n.val && n.val.length === 23);
+      if (idNode) idNode.text = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(17)))).slice(0, 22).replace(/\+/g, '-').replace(/\//g, '_') + '=';
+      return { head: brush.head.slice(), tree, extra: brush.extra.slice(), fields };
+    }
+    function duplicateBrush(brush) {
+      const index = appState.brushes.indexOf(brush);
+      const copy = cloneBrush(brush);
+      const name = getBrushNameField(copy).node;
+      name.text += ` ${t('copy_suffix')}`;
+      const newIndex = appState.brushes.push(copy) - 1;
+      for (const g of appState.meta.groups) {
+        for (const c of g.sections) {
+          const at = c.brushes.indexOf(index);
+          if (at >= 0) c.brushes.splice(at + 1, 0, newIndex);
+        }
+      }
+      commitChanges();
+    }
+    // Adds the groups and brushes of a second file after the current ones
+    async function mergeFile(e) {
+      const file = e.target.files[0]; if (!file) return; e.target.value = '';
+      try {
+        const other = loadBrushFile(new Uint8Array(await file.arrayBuffer()));
+        // Mismatch: another extension, or a different type number in the file header
+        const extension = (name) => name.split('.').pop().toLowerCase();
+        if (extension(file.name) !== extension(fileName) || readU32(other.pre, 18) !== readU32(appState.pre, 18)) {
+          const ok = await showDialog(t('mismatch_title'), t('mismatch_text', {name: file.name}), [[t('merge_anyway'), 'ok', 'danger'], [t('cancel'), '', 'center-btn']]);
+          if (!ok) return;
+        }
+        const offset = appState.brushes.length;
+        appState.brushes.push(...other.brushes.map(cloneBrush));
+        for (const g of other.meta.groups || []) {
+          for (const c of g.sections) c.brushes = c.brushes.map((i) => i + offset);
+          appState.meta.groups.push(g);
+        }
+        $('err').hidden = true; commitChanges();
+      } catch (err) { $('err').textContent = t('error_open', {msg: err.message}); $('err').hidden = false; }
+    }
+    $('merge').onclick = () => $('merge-file').click();
+    $('merge-file').onchange = mergeFile;
+
+    /* ==========================================================================
+       5. Tree Rendering, Inline Editing, Search & Filter Chips
+       ========================================================================== */
+    function renderNode(parent, kind, key, value, onUpdate, count) {
+      const details = createEl('details', parent, kind);
+      details.key = key;
+      details.open = kind === 'b' || (openState.has(key) ? openState.get(key) : kind === 'g');
+      details.ontoggle = () => openState.set(key, details.open);
+      const summary = createEl('summary', details);
+      const lead = createEl('span', summary, 'lead');
+      const handle = createEl('b', lead, 'h', '⠿');
+      const checkbox = createEl('input', lead, 'sel-box');
+      checkbox.type = 'checkbox'; checkbox.ariaLabel = value || t('unnamed'); checkbox.checked = selectedItems.has(key);
+      lead.onpointerdown = (e) => { if (!selectMode) return; e.preventDefault(); e.stopPropagation(); beginSwipeSelect(details); };
+      checkbox.onclick = (e) => { e.preventDefault(); e.stopPropagation(); };
+      const mid = createEl('span', summary, 'mid');
+      const countEl = count !== undefined ? createEl('em', mid, '', count) : null;
+      const titleSpan = createEl('span', mid, '', value || t('unnamed'));
+      const input = createEl('input', mid, 'inline-edit');
+      input.type = 'text'; input.value = value; input.ariaLabel = t('edit_name'); input.hidden = true;
+      input.onclick = (e) => e.stopPropagation(); input.onpointerdown = (e) => e.stopPropagation();
+      input.onkeydown = (e) => {
+        if (e.key === ' ') e.stopPropagation();
+        else if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); input.blur(); }
+      };
+      input.oninput = () => { onUpdate(input.value); titleSpan.firstChild.textContent = input.value || t('unnamed'); };
+      const actions = createEl('span', summary, 'acts');
+      const addIconButton = (label, cls, pathData, onClick) => {
+        const btn = createEl('button', label === t('edit_name') ? mid : actions, cls);
+        btn.type = 'button'; btn.title = btn.ariaLabel = label;
+        btn.innerHTML = svgIcon(pathData);
+        btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); onClick(btn); };
+        return btn;
+      };
+      const editBtn = addIconButton(t('edit_name'), '', ICONS.edit, () => {
+        if (editingState.has(key)) stopInlineEdit(true); else startInlineEdit();
+      });
+      editBtn.onpointerdown = (e) => e.preventDefault();
+      function startInlineEdit() {
+        editingState.add(key); summary.classList.add('is-editing'); titleSpan.hidden = true;
+        if (countEl) countEl.hidden = true; input.hidden = false;
+        editBtn.classList.add('editing-active'); editBtn.title = editBtn.ariaLabel = t('done');
+        editBtn.innerHTML = svgIcon(ICONS.check);
+        input.focus(); input.select();
+      }
+      function stopInlineEdit(shouldRecord = true) {
+        if (!editingState.has(key)) return;
+        editingState.delete(key); summary.classList.remove('is-editing'); input.hidden = true;
+        titleSpan.hidden = false; if (countEl) countEl.hidden = false;
+        editBtn.classList.remove('editing-active'); editBtn.title = editBtn.ariaLabel = t('edit_name');
+        editBtn.innerHTML = svgIcon(ICONS.edit);
+        if (shouldRecord) recordHistory();
+      }
+      input.onblur = () => stopInlineEdit(true);
+      titleSpan.ondblclick = (e) => { if (selectMode) return; e.preventDefault(); e.stopPropagation(); startInlineEdit(); };
+      if (editingState.has(key)) startInlineEdit();
+      summary.onclick = (e) => {
+        if (editingState.has(key)) return e.preventDefault();
+        if (selectMode && kind === 'b') {
+          e.preventDefault(); const nextState = !selectedItems.has(key);
+          if (e.shiftKey && lastSelectedBrushEl && lastSelectedBrushEl !== details) {
+            const visibleBrushes = [...document.querySelectorAll('details.b:not([hidden])')];
+            const startIdx = visibleBrushes.indexOf(lastSelectedBrushEl); const endIdx = visibleBrushes.indexOf(details);
+            if (startIdx >= 0 && endIdx >= 0) {
+              const [from, to] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+              for (let idx = from; idx <= to; idx++) setItemSelection('b', visibleBrushes[idx].key, nextState);
+            }
+          } else { setItemSelection('b', key, nextState); }
+          lastSelectedBrushEl = details; return;
+        }
+        if (kind === 'b') return e.preventDefault();
+      };
+      handle.onclick = (e) => e.preventDefault(); handle.onpointerdown = (e) => startDrag(e, details, kind);
+      const body = createEl('div', details, 'body');
+      if (kind === 'g') {
+        addIconButton(t('add_subgroup'), '', ICONS.add, () => {
+          const insertIdx = key.sections.findIndex((c) => c.name === null);
+          const newSub = { name: t('new_sub_name'), brushes: [] };
+          key.sections.splice(insertIdx < 0 ? key.sections.length : insertIdx, 0, newSub);
+          openState.set(key, true); openState.set(newSub, true); commitChanges();
+        });
+      }
+      if (kind === 'b') addIconButton(t('duplicate'), '', ICONS.copy, () => duplicateBrush(key));
+      addIconButton(t('delete_item'), 'del', ICONS.del, () => deleteItem(kind, key));
+      return body;
+    }
+
+    function createListContainer(parent, kind) { const container = createEl('div', parent, 'list'); container.dataset.k = kind; return container; }
+    function renderBrush(parent, index) {
+      const brush = appState.brushes[index]; const nameField = brush && getBrushNameField(brush);
+      if (!nameField) return;
+      renderNode(parent, 'b', brush, nameField.node.text, (val) => (nameField.node.text = val));
+      parent.lastChild.index = index;
+    }
+    function renderTree() {
+      const root = $('list'); root.textContent = '';
+      for (const group of appState.meta.groups) {
+        const totalBrushes = group.sections.reduce((sum, c) => sum + c.brushes.length, 0);
+        const groupBody = renderNode(root, 'g', group, group.name || '', (val) => (group.name = val), totalBrushes);
+        const subList = createListContainer(groupBody, 's');
+        for (const section of group.sections) {
+          let brushList;
+          if (section.name === null) { const plainWrap = createEl('div', subList, 'plain'); plainWrap.key = section; brushList = createListContainer(plainWrap, 'b'); }
+          else { const subBody = renderNode(subList, 's', section, section.name, (val) => (section.name = val), section.brushes.length); brushList = createListContainer(subBody, 'b'); }
+          section.brushes.forEach((idx) => renderBrush(brushList, idx));
+        }
+      }
+      filterTree(); updateChips(); syncSelectionCheckboxes(); updateBatchBar();
+    }
+    function filterTree() {
+      const query = $('find').value.trim().toLowerCase();
+      document.querySelectorAll('details.b').forEach((el) => {
+        const name = getBrushNameField(el.key).node.text.toLowerCase();
+        el.hidden = !!query && !name.includes(query);
+      });
+      document.querySelectorAll('details.s, details.g').forEach((el) => {
+        const hasVisibleMatch = el.querySelector('details.b:not([hidden])');
+        el.hidden = !!query && !hasVisibleMatch; if (query && hasVisibleMatch) el.open = true;
+      });
+    }
+    function updateChips() {
+      document.querySelectorAll('#bar .chip[data-k]').forEach((chip) => {
+        const nodes = [...document.querySelectorAll(`details.${chip.dataset.k}`)];
+        chip.querySelector('em').textContent = nodes.length;
+        chip.setAttribute('aria-pressed', nodes.length > 0 && nodes.every((d) => d.open));
+      });
+    }
+
+    /* ==========================================================================
+       6. Pointer Drag-and-Drop Reordering
+       ========================================================================== */
+    function syncDomToState() {
+      appState.meta.groups = [...$('list').children].map((groupEl) => {
+        const group = groupEl.key;
+        group.sections = [...groupEl.querySelector('.list[data-k="s"]').children].map((secEl) => {
+          const section = secEl.key;
+          section.brushes = [...secEl.querySelector('.list[data-k="b"]').children].map((bEl) => bEl.index);
+          return section;
+        });
+        return group;
+      });
+    }
+    function startDrag(event, itemEl, kind) {
+      if (selectMode) return; event.preventDefault(); itemEl.classList.add('moving'); document.body.classList.add('drag');
+      const onMove = (ev) => {
+        const y = ev.clientY; if (y < 150) scrollBy(0, -14); else if (y > innerHeight - 70) scrollBy(0, 14);
+        const target = document.elementFromPoint(ev.clientX, y); if (!target || itemEl.contains(target)) return;
+        const sibling = target.closest(`details.${kind}`);
+        if (sibling) {
+          const rect = sibling.querySelector('summary').getBoundingClientRect();
+          const insertBeforeNode = y < rect.top + rect.height / 2 ? sibling : sibling.nextSibling;
+          sibling.parentNode.insertBefore(itemEl, insertBeforeNode); return;
+        }
+        const parentKind = kind === 'b' ? 's' : 'g';
+        const targetList = target.closest(`.list[data-k="${kind}"]`) || (kind !== 'g' && target.closest(`details.${parentKind}`)?.querySelector(`.list[data-k="${kind}"]`));
+        if (targetList) targetList.append(itemEl);
+      };
+      const onEnd = () => {
+        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onEnd); removeEventListener('pointercancel', onEnd);
+        document.body.classList.remove('drag'); syncDomToState(); commitChanges();
+      };
+      addEventListener('pointermove', onMove); addEventListener('pointerup', onEnd); addEventListener('pointercancel', onEnd);
+    }
+
+    /* ==========================================================================
+       7. Event Listeners, Keyboard Shortcuts & File I/O
+       ========================================================================== */
+    $('find').oninput = filterTree;
+    $('undo').onclick = () => stepHistory(-1); $('redo').onclick = () => stepHistory(1);
+    $('list').addEventListener('toggle', updateChips, true);
+    $('sel-toggle').onclick = () => toggleSelectMode();
+    $('batch-move').onclick = moveBatch; $('batch-del').onclick = deleteBatch;
+    $('sel-clear').onclick = () => { selectedItems.clear(); lastSelectedBrushEl = null; syncSelectionCheckboxes(); updateBatchBar(); };
+    $('bar').onclick = (e) => {
+      const chip = e.target.closest('.chip[data-k]'); if (!chip) return;
+      const shouldOpen = chip.getAttribute('aria-pressed') !== 'true';
+      document.querySelectorAll(`details.${chip.dataset.k}`).forEach((d) => (d.open = shouldOpen)); updateChips();
+    };
+    $('addg').onclick = () => {
+      const newGroup = { name: t('new_group_name'), sections: [{ name: null, brushes: [] }] };
+      appState.meta.groups.push(newGroup); openState.set(newGroup, true); commitChanges();
+    };
+    document.addEventListener('keydown', (e) => {
+      if (!appState || $('ask').open || $('fr-dialog').open) return;
+      const isInput = e.target.tagName === 'INPUT' && e.target.type !== 'checkbox'; if (isInput) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); stepHistory(e.shiftKey ? 1 : -1); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); stepHistory(1); }
+      else if (e.key === 'Escape' && selectMode) { toggleSelectMode(false); }
+    });
+    let savedSignature = '';
+    const isDirty = () => !!appState && getSignature(createSnapshot()) !== savedSignature;
+    addEventListener('beforeunload', (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+    $('pick').onclick = async (e) => {
+      if (!isDirty()) return;
+      e.preventDefault();
+      if (await showDialog(t('leave_title'), t('leave_text'), [[t('leave_ok'), 'ok', 'danger'], [t('cancel'), '', 'center-btn']])) $('file').click();
+    };
+    $('file').onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return; e.target.value = '';
+      $('list').textContent = ''; $('err').textContent = ''; $('err').hidden = true; $('find').value = '';
+      $('go').hidden = $('tools').hidden = $('addg').hidden = $('merge').hidden = true; toggleSelectMode(false);
+      try {
+        const buffer = new Uint8Array(await file.arrayBuffer()); appState = loadBrushFile(buffer);
+        fileName = file.name; $('fname').textContent = fileName; $('fname').title = fileName;
+        appState.meta.groups = appState.meta.groups || []; appState.gone = new Set();
+        history = []; historyPos = 0; renderTree(); recordHistory(); updateHistoryButtons(); savedSignature = getSignature(createSnapshot());
+        document.body.classList.remove('empty-state');
+        $('addg').hidden = $('merge').hidden = false; $('go').hidden = false; $('tools').hidden = false;
+      } catch (err) { $('err').textContent = t('error_open', {msg: err.message}); $('err').hidden = false; }
+    };
+    $('go').onclick = () => {
+      const outputBytes = saveBrushFile(compactAndReorder(appState));
+      const url = URL.createObjectURL(new Blob([outputBytes], { type: 'application/octet-stream' }));
+      const link = document.createElement('a'); link.href = url;
+      link.download = fileName.replace(/(\.l?bru)?$/i, (_, ext) => '_edited' + (ext || '.bru'));
+      link.click(); savedSignature = getSignature(createSnapshot()); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    /* ==========================================================================
+       8. Find & Replace Feature
+       ========================================================================== */
+    const frDialog = $('fr-dialog');
+    $('open-fr').onclick = () => { $('fr-status').textContent = ''; frDialog.showModal(); };
+    $('fr-cancel').onclick = () => frDialog.close();
+    $('fr-replace-all').onclick = () => {
+      const findStr = $('fr-find').value; const replaceStr = $('fr-replace').value;
+      const caseSensitive = $('fr-case').checked;
+      const targetBrush = $('fr-t-brush').checked; const targetGroup = $('fr-t-group').checked; const targetSub = $('fr-t-sub').checked;
+      const statusEl = $('fr-status');
+      if (!findStr) { statusEl.textContent = t('enter_search'); statusEl.style.color = 'var(--color-danger)'; return; }
+      const flags = caseSensitive ? 'g' : 'gi';
+      const safeFind = findStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); const regex = new RegExp(safeFind, flags);
+      let count = 0;
+      const doReplace = (text) => {
+        if (typeof text !== 'string') return text; regex.lastIndex = 0;
+        const newText = text.replace(regex, () => { count++; return replaceStr; }); return newText;
+      };
+      for (const group of appState.meta.groups) {
+        if (targetGroup && group.name !== null) group.name = doReplace(group.name);
+        for (const section of group.sections) {
+          if (targetSub && section.name !== null) section.name = doReplace(section.name);
+          if (targetBrush) {
+            for (const idx of section.brushes) {
+              const brush = appState.brushes[idx];
+              if (brush) { const nameField = getBrushNameField(brush); if (nameField && nameField.node.text) nameField.node.text = doReplace(nameField.node.text); }
+            }
+          }
+        }
+      }
+      if (count > 0) { statusEl.textContent = t('replaced_occurrences', {count}); statusEl.style.color = 'var(--color-brush)'; commitChanges(); }
+      else { statusEl.textContent = t('no_matches'); statusEl.style.color = 'var(--color-sub)'; }
+    };
+
+    // Initialize UI with saved language
+    applyTranslations();
+  </script>
+</body>
+</html>
