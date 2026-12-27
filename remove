@@ -1,0 +1,16 @@
+name: Remove old images
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in *.JPG *.jpg; do
+            if [ -f "$f" ] && [ -f "JPG/$f" ]; then git rm -q -- "$f"; fi
+          done
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git diff --cached --quiet || (git commit -m "Remove old images" && git push)
