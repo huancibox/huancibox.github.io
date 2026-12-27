@@ -473,6 +473,9 @@
       <button type="button" id="lang-btn" title="Language" aria-label="Language" data-i18n-label="language" aria-haspopup="true" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></svg>
       </button>
+      <a href="editor.html" title="Brush Set Editor" aria-label="Brush Set Editor" data-i18n-label="editor">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>
+      </a>
       <button type="button" id="req-open" title="Request a brush" aria-label="Request a brush" data-i18n-label="requestBrush">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </button>
@@ -562,7 +565,7 @@
 <script>
 /* ============================================================
    YOUR IMAGES: add, remove or edit blocks in this list.
-   - img:   file name of the image, uploaded in the same folder as this file
+   - img:   file name of the image, uploaded in the JPG folder
    - title: the name shown under the image
    - tags:  list of tags (the tag buttons build themselves from these)
    - added: the date it was added, as YYYY-MM-DD (used for sorting and the dates at the top)
@@ -1264,6 +1267,7 @@ const images = [
 
 /* ---------------- Code below needs no editing ---------------- */
 
+const IMAGE_FOLDER = "JPG/";   // brush preview images (the name is case-sensitive on GitHub)
 const TAG_ICONS = { "brush": "brush.png", "gradient map": "gmap.png", "willow pen": "willow.png" };
 const DEFAULT_LANG = { download: "English", source: "Chinese" };
 const SITE_NAMES = [[/mega\./, "Mega"], [/baidu\./, "Baidu"], [/drive\.google/, "Google Drive"]];
@@ -1291,6 +1295,7 @@ const I18N = {
     byName: "Name (A–Z)",
     letters: "Jump to letter",
     language: "Language",
+    editor: "Brush Set Editor",
     close: "Close",
     download: "download",
     source: "source",
@@ -1344,6 +1349,7 @@ const I18N = {
     byName: "По названию (A–Z)",
     letters: "Перейти к букве",
     language: "Язык",
+    editor: "Редактор наборов кистей",
     close: "Закрыть",
     download: "скачать",
     source: "источник",
@@ -1397,6 +1403,7 @@ const I18N = {
     byName: "Nombre (A–Z)",
     letters: "Ir a la letra",
     language: "Idioma",
+    editor: "Editor de pinceles",
     close: "Cerrar",
     download: "descarga",
     source: "fuente",
@@ -1639,7 +1646,7 @@ function render() {
   shown.forEach(item => {
     const card = el("button", "card");
     const img = el("img");
-    img.src = item.img;
+    img.src = IMAGE_FOLDER + encodeURIComponent(item.img);
     img.alt = item.title;
     card.append(img, el("div", "name", item.title));
     card.addEventListener("click", () => openModal(item));
@@ -1769,7 +1776,7 @@ function openModal(item) {
   lastFocused = document.activeElement;
   const { links, intro, brushes } = parseText(item.text);
 
-  $("m-img").src = item.img;
+  $("m-img").src = IMAGE_FOLDER + encodeURIComponent(item.img);
   $("m-img").alt = item.title;
   $("m-title").textContent = item.title;
   $("m-date").textContent = item.added ? t("added").replace("{date}", formatDate(item.added)) : "";
