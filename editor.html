@@ -92,6 +92,7 @@
       display: flex; gap: 6px; background: Canvas; padding: 4px 0;
     }
     #find {
+      min-width: 0; font-size: 13px;
       width: 100%; height: 36px; text-align: center;
       border: 1px solid #8885; border-radius: 12px;
       background: Canvas; color: inherit;
@@ -102,6 +103,8 @@
       background: #8881; color: inherit; font-size: 18px; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
     }
+    #sel-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    #sel-toggle[aria-pressed="true"] { background: var(--color-group); border-color: var(--color-group); color: #fff; }
     .round:disabled { opacity: 0.4; cursor: default; }
 
     /* Globe icon now inherits color like every other round button */
@@ -124,7 +127,6 @@
       font-size: min(13px, 3.5vw); white-space: nowrap; cursor: pointer; transition: background 0.2s;
     }
     .chip[data-k="s"] { --k: var(--color-sub); --on: #a85d00; }
-    .chip#sel-toggle { --k: #64748b; --on: #475569; }
     .chip[aria-pressed="true"] { background: var(--on); color: #fff; }
     .chip em, summary em { font-style: normal; font-size: 11px; border-radius: 999px; padding: 1px 7px; }
     .chip em { background: #8883; }
@@ -136,6 +138,13 @@
       border: 1px solid #8884; border-radius: 14px;
       background: color-mix(in srgb, #64748b 10%, Canvas);
     }
+    /* Selection actions stay at the bottom, within thumb reach */
+    #batch-bar {
+      position: fixed; left: 50%; transform: translateX(-50%); z-index: 3;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: min(536px, calc(100vw - 16px));
+      margin: 0; box-shadow: 0 6px 20px #0006;
+    }
+    body.select-mode { padding-bottom: 130px; }
     .batch-btn { padding: 5px 12px; border: 1px solid #8885; border-radius: 999px; background: Canvas; color: inherit; font-size: 12px; cursor: pointer; }
     .batch-btn.move { background: var(--color-group); border-color: var(--color-group); color: #fff; font-weight: 600; }
     .batch-btn.danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; font-weight: 600; }
@@ -274,6 +283,7 @@
   <div id="tools" hidden>
     <div id="top">
       <input id="find" type="search" data-i18n-placeholder="search_placeholder" placeholder="Search brush names">
+      <button id="sel-toggle" class="round" type="button" aria-pressed="false" data-i18n-label="select" title="Select" aria-label="Select"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 12l3 3 5-6"/></svg></button>
       <button id="open-fr" class="round" aria-label="Find & Replace" title="Find & Replace">⇄</button>
       <button id="undo" class="round" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button>
       <button id="redo" class="round" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>↷</button>
@@ -281,7 +291,6 @@
     <div id="bar">
       <button class="chip" data-k="g" aria-pressed="false"><span data-i18n="groups">Groups</span><em></em></button>
       <button class="chip" data-k="s" aria-pressed="false"><span data-i18n="subgroups">Sub-groups</span><em></em></button>
-      <button class="chip" id="sel-toggle" aria-pressed="false" data-i18n="select">Select</button>
     </div>
     <div id="batch-bar" hidden>
       <button type="button" class="batch-btn" id="sel-clear" data-i18n="clear">Clear</button>
@@ -422,6 +431,7 @@
         el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
       });
       updateLangDropdownUI();
+      $('sel-toggle').title = $('sel-toggle').ariaLabel = t('select');
       $('back').title = $('back').ariaLabel = t('back');
       for (const [id, key] of [['undo', 'undo'], ['redo', 'redo'], ['open-fr', 'find_replace_title']]) { $(id).title = t(key); $(id).ariaLabel = t(key); }
       if (appState) {
@@ -577,7 +587,7 @@
        ========================================================================== */
     let appState = null; let fileName = ''; let history = []; let historyPos = 0;
     let selectMode = false; let lastSelectedBrushEl = null;
-    let swipeSelectActive = false; let swipeTargetState = true; const swipeVisited = new Set();
+    let swipeSelectActive = false; let swipeKind = 'b'; let swipeTargetState = true; const swipeVisited = new Set();
     const openState = new WeakMap(); const editingState = new WeakSet(); const selectedItems = new Set();
     const getBrushNameField = (brush) => brush.fields.find((f) => f.f === 3 && !f.sub);
 
@@ -684,7 +694,8 @@
         }
       }
       for (const item of selectedItems) { if (!validKeys.has(item)) selectedItems.delete(item); }
-      const count = selectedItems.size;
+      // Count brushes (plus empty containers), so a ticked parent isn't counted as an extra item
+      const count = [...selectedItems].filter((i) => i.fields || !(i.sections ? i.sections.flatMap((c) => c.brushes) : i.brushes).length).length;
       const delBtn = $('batch-del'); const moveBtn = $('batch-move');
       delBtn.textContent = t('delete', {count}); moveBtn.textContent = t('move_to', {count});
       delBtn.disabled = count === 0;
@@ -715,16 +726,17 @@
       const kind = detailsEl.classList.contains('g') ? 'g' : detailsEl.classList.contains('s') ? 's' : 'b';
       const cb = detailsEl.querySelector(':scope > summary .sel-box');
       const currentlySelected = selectedItems.has(detailsEl.key) && !cb?.indeterminate;
-      swipeTargetState = !currentlySelected; swipeSelectActive = true; swipeVisited.clear(); swipeVisited.add(detailsEl);
+      swipeTargetState = !currentlySelected; swipeSelectActive = true; swipeKind = kind; swipeVisited.clear(); swipeVisited.add(detailsEl);
       setItemSelection(kind, detailsEl.key, swipeTargetState);
     }
 
     addEventListener('pointermove', (ev) => {
       if (!swipeSelectActive) return; const y = ev.clientY;
-      if (y < 120) scrollBy(0, -12); else if (y > innerHeight - 60) scrollBy(0, 12);
+      if (y < 120) scrollBy(0, -12); else if (y > innerHeight - 160) scrollBy(0, 12);
       const el = document.elementFromPoint(ev.clientX, y);
-      const detailsEl = el?.closest('details:not([hidden])');
-      if (detailsEl && !swipeVisited.has(detailsEl)) {
+      // Only rows of the same level as the first one: the gaps between rows belong to the parent group
+      const detailsEl = el?.closest('summary')?.parentElement;
+      if (detailsEl && detailsEl.className.split(' ')[0] === swipeKind && !swipeVisited.has(detailsEl)) {
         swipeVisited.add(detailsEl);
         const kind = detailsEl.classList.contains('g') ? 'g' : detailsEl.classList.contains('s') ? 's' : 'b';
         setItemSelection(kind, detailsEl.key, swipeTargetState);
