@@ -1,0 +1,26 @@
+# .github/workflows/zip-repo.yml
+name: Zip repo on update
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create zip
+        run: zip -r "repo-${GITHUB_SHA::7}.zip" .
+
+      - name: Create release with zip
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          files: repo-*.zip
