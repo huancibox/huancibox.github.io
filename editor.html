@@ -220,6 +220,8 @@
       border: 1px solid #877ef5; border-radius: 999px;
       background: #877ef5; color: #fff; font-size: 14px; cursor: pointer;
     }
+    #export { display: block; margin: 0 auto 8px; border: 0; background: none; color: inherit; opacity: 0.7; font-size: 13px; text-decoration: underline; cursor: pointer; }
+    #go[hidden] + #export { display: none; }
     #foot { margin: 6px 0 2px; white-space: nowrap; }
     #foot small { font-size: min(12px, calc((100vw - 24px) / 38)); opacity: 0.75; }
 
@@ -338,6 +340,7 @@
   </dialog>
 
   <button id="go" hidden data-i18n="save_copy">Save copy</button>
+  <button id="export" type="button" data-i18n="export_names">Export names (.txt)</button>
 
   <p id="foot"><small data-i18n="footer_text">Works offline. Your original file is not changed. Hold ⠿ and drag to reorder.</small></p>
 
@@ -368,7 +371,7 @@
         choose_dest: "Choose a destination:", move_title: "Move {summary}", batch_delete_title: "Batch delete?",
         batch_delete_subtitle: "Selected: {summary}. {extra}", extra_brushes: "The selected container(s) also hold {count} un-checked brush(es).",
         delete_everything: "Delete everything (including nested brushes)", delete_containers: "Delete containers only (keep nested brushes)",
-        delete_selected: "Delete selected", ok: "OK", type_g: "group", type_s: "sub-group", type_b: "brush", n_subs: "Sub-groups: {count}", n_brushes: "Brushes: {count}", n_groups: "Groups: {count}", new_group_name: "New group", new_sub_name: "New sub-group", back: "Back to gallery", leave_title: "Unsaved changes", leave_text: "Open another file and lose your changes?", leave_ok: "Discard changes", duplicate: "Duplicate", copy_suffix: "copy", merge: "+ Merge a file", mismatch_title: "Files don’t match", mismatch_text: "“{name}” is a different kind of brush file. A merged copy might not import correctly.", merge_anyway: "Merge anyway", error_open: "This file is not supported."
+        delete_selected: "Delete selected", ok: "OK", type_g: "group", type_s: "sub-group", type_b: "brush", n_subs: "Sub-groups: {count}", n_brushes: "Brushes: {count}", n_groups: "Groups: {count}", new_group_name: "New group", new_sub_name: "New sub-group", back: "Back to gallery", leave_title: "Unsaved changes", leave_text: "Open another file and lose your changes?", leave_ok: "Discard changes", duplicate: "Duplicate", copy_suffix: "copy", merge: "+ Merge a file", mismatch_title: "Files don’t match", mismatch_text: "“{name}” is a different kind of brush file. A merged copy might not import correctly.", merge_anyway: "Merge anyway", export_names: "Export names (.txt)", error_open: "This file is not supported."
       },
       es: {
         title: "Editor de conjuntos de pinceles", subtitle: "para archivos .bru y .lbru", choose_file: "Elegir archivo", no_file: "Ningún archivo elegido",
@@ -387,7 +390,7 @@
         choose_dest: "Elija un destino:", move_title: "Mover {summary}", batch_delete_title: "¿Eliminación en lote?",
         batch_delete_subtitle: "Seleccionado: {summary}. {extra}", extra_brushes: "Lo seleccionado también contiene pinceles no marcados: {count}.",
         delete_everything: "Eliminar todo (incluidos los pinceles anidados)", delete_containers: "Eliminar solo contenedores (mantener pinceles)",
-        delete_selected: "Eliminar seleccionados", ok: "Aceptar", type_g: "grupo", type_s: "subgrupo", type_b: "pincel", n_subs: "Subgrupos: {count}", n_brushes: "Pinceles: {count}", n_groups: "Grupos: {count}", new_group_name: "Nuevo grupo", new_sub_name: "Nuevo subgrupo", back: "Volver a la galería", leave_title: "Cambios sin guardar", leave_text: "¿Abrir otro archivo y perder los cambios?", leave_ok: "Descartar cambios", duplicate: "Duplicar", copy_suffix: "copia", merge: "+ Combinar archivo", mismatch_title: "Los archivos no coinciden", mismatch_text: "«{name}» es otro tipo de archivo de pinceles. La copia combinada podría no importarse bien.", merge_anyway: "Combinar de todos modos", error_open: "Este archivo no es compatible."
+        delete_selected: "Eliminar seleccionados", ok: "Aceptar", type_g: "grupo", type_s: "subgrupo", type_b: "pincel", n_subs: "Subgrupos: {count}", n_brushes: "Pinceles: {count}", n_groups: "Grupos: {count}", new_group_name: "Nuevo grupo", new_sub_name: "Nuevo subgrupo", back: "Volver a la galería", leave_title: "Cambios sin guardar", leave_text: "¿Abrir otro archivo y perder los cambios?", leave_ok: "Descartar cambios", duplicate: "Duplicar", copy_suffix: "copia", merge: "+ Combinar archivo", mismatch_title: "Los archivos no coinciden", mismatch_text: "«{name}» es otro tipo de archivo de pinceles. La copia combinada podría no importarse bien.", merge_anyway: "Combinar de todos modos", export_names: "Exportar nombres (.txt)", error_open: "Este archivo no es compatible."
       },
       ru: {
         title: "Редактор наборов кистей", subtitle: "для файлов .bru и .lbru", choose_file: "Выбрать файл", no_file: "Файл не выбран",
@@ -406,7 +409,7 @@
         choose_dest: "Выберите назначение:", move_title: "Переместить {summary}", batch_delete_title: "Массовое удаление?",
         batch_delete_subtitle: "Выбрано: {summary}. {extra}", extra_brushes: "Внутри выбранного есть неотмеченные кисти: {count}.",
         delete_everything: "Удалить всё (включая вложенные кисти)", delete_containers: "Удалить только контейнеры (сохранить кисти)",
-        delete_selected: "Удалить выбранное", ok: "ОК", type_g: "группу", type_s: "подгруппу", type_b: "кисть", n_subs: "Подгруппы: {count}", n_brushes: "Кисти: {count}", n_groups: "Группы: {count}", new_group_name: "Новая группа", new_sub_name: "Новая подгруппа", back: "Назад в галерею", leave_title: "Несохранённые изменения", leave_text: "Открыть другой файл и потерять изменения?", leave_ok: "Отменить изменения", duplicate: "Дублировать", copy_suffix: "копия", merge: "+ Объединить с файлом", mismatch_title: "Файлы не совпадают", mismatch_text: "«{name}» — другой тип файла кистей. Объединённая копия может не импортироваться.", merge_anyway: "Всё равно объединить", error_open: "Этот файл не поддерживается."
+        delete_selected: "Удалить выбранное", ok: "ОК", type_g: "группу", type_s: "подгруппу", type_b: "кисть", n_subs: "Подгруппы: {count}", n_brushes: "Кисти: {count}", n_groups: "Группы: {count}", new_group_name: "Новая группа", new_sub_name: "Новая подгруппа", back: "Назад в галерею", leave_title: "Несохранённые изменения", leave_text: "Открыть другой файл и потерять изменения?", leave_ok: "Отменить изменения", duplicate: "Дублировать", copy_suffix: "копия", merge: "+ Объединить с файлом", mismatch_title: "Файлы не совпадают", mismatch_text: "«{name}» — другой тип файла кистей. Объединённая копия может не импортироваться.", merge_anyway: "Всё равно объединить", export_names: "Экспорт названий (.txt)", error_open: "Этот файл не поддерживается."
       }
     };
 
@@ -1134,6 +1137,17 @@
         $('addg').hidden = $('merge').hidden = false; $('go').hidden = false; $('tools').hidden = false;
       } catch (err) { $('err').textContent = t('error_open', {msg: err.message}); $('err').hidden = false; }
     };
+    // Plain list of brush names, in the order shown on screen (includes unsaved edits)
+    $('export').onclick = () => {
+      const listed = appState.meta.groups.flatMap((g) => g.sections.flatMap((c) => c.brushes));
+      const order = [...new Set([...listed, ...appState.brushes.keys()])].filter((i) => appState.brushes[i] && !appState.gone.has(i));
+      const names = order.map((i) => getBrushNameField(appState.brushes[i])?.node.text).filter((n) => n !== undefined);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob(['\ufeff' + names.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
+      link.download = fileName.replace(/\.l?bru$/i, '') + '_names.txt';
+      link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+
     $('go').onclick = () => {
       const outputBytes = saveBrushFile(compactAndReorder(appState));
       const url = URL.createObjectURL(new Blob([outputBytes], { type: 'application/octet-stream' }));
