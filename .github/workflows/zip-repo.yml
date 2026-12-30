@@ -1,4 +1,3 @@
-# .github/workflows/zip-repo.yml
 name: Zip repo on update
 
 on:
