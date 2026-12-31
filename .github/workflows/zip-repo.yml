@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
 
       - name: Create zip
-        run: zip -r "repo-${GITHUB_SHA::7}.zip" .
+        run: zip -r "repo-${GITHUB_SHA::7}.zip" . -x ".git/*"
 
       - name: Create release with zip
         uses: softprops/action-gh-release@v2
